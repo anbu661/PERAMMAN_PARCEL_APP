@@ -1,0 +1,31 @@
+name: peramman_parcel_app
+description: Peramman Parcel Service - Role-based mobile logistics application (Admin, Manager, Collector)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  http: ^1.2.2
+  intl: ^0.19.0
+  mobile_scanner: ^6.0.2
+  provider: ^6.1.2
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/splash_hero.png
+    - assets/images/login_bg.png
+    - assets/images/splash_bg.png
