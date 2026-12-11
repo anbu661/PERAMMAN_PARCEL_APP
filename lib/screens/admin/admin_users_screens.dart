@@ -34,7 +34,8 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
     final state = context.read<AppState>();
     final branchId = _selectedBranchId ?? state.branches.first.id;
     final cleanName = _nameCtrl.text.trim();
-    final loginSlug = cleanName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final loginSlug =
+        cleanName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     state.saveManager(
       name: cleanName,
       phone: '+91 98422 55199',
@@ -102,7 +103,7 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                             children: [
                               Expanded(
                                 child: DropdownButtonFormField<String>(
-                                  value: _selectedBranchId ??
+                                  initialValue: _selectedBranchId ??
                                       state.branches.first.id,
                                   isExpanded: true,
                                   items: state.branches
@@ -120,7 +121,7 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: DropdownButtonFormField<String>(
-                                  value: _selectedShop,
+                                  initialValue: _selectedShop,
                                   isExpanded: true,
                                   items: state.shops
                                       .map((s) => DropdownMenuItem(
@@ -147,7 +148,6 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                     ),
                     const SizedBox(height: 14),
                   ],
-
                   TextField(
                     onChanged: (v) => setState(() => _search = v),
                     decoration: const InputDecoration(
@@ -156,7 +156,6 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
                   ...mgrs.map((m) {
                     final colCount = state.collectorsForManager(m.id).length;
                     return Padding(
@@ -207,7 +206,6 @@ class _AdminUserManagementScreenState extends State<AdminUserManagementScreen> {
                       ),
                     );
                   }),
-
                   if (_showToast) ...[
                     const SizedBox(height: 8),
                     const InlineBanner(
@@ -311,17 +309,17 @@ class AdminManagerDetailsScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        Row(
+                        const Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: KpiTile(
                                 icon: Icons.inventory_2_outlined,
                                 value: '48',
                                 label: 'Total Orders',
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const Expanded(
+                            SizedBox(width: 8),
+                            Expanded(
                               child: KpiTile(
                                 icon: Icons.check_circle_outline,
                                 value: '39',
@@ -331,8 +329,8 @@ class AdminManagerDetailsScreen extends StatelessWidget {
                                 iconColor: AppColors.onSuccessContainer,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const Expanded(
+                            SizedBox(width: 8),
+                            Expanded(
                               child: KpiTile(
                                 icon: Icons.schedule,
                                 value: '9',
@@ -378,8 +376,8 @@ class AdminManagerDetailsScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Collectors Under ${mgr.name}',
-                          style:
-                              AppTypography.titleMd(color: AppColors.brandNavy)),
+                          style: AppTypography.titleMd(
+                              color: AppColors.brandNavy)),
                       TextButton(
                         onPressed: () => Navigator.of(context).pushNamed(
                           AppRoutes.adminAddEditCollector,
@@ -389,8 +387,8 @@ class AdminManagerDetailsScreen extends StatelessWidget {
                           },
                         ),
                         child: Text('+ Add Collector',
-                            style:
-                                AppTypography.labelMd(color: AppColors.primary)),
+                            style: AppTypography.labelMd(
+                                color: AppColors.primary)),
                       ),
                     ],
                   ),
@@ -625,7 +623,7 @@ class _AdminAddEditManagerScreenState extends State<AdminAddEditManagerScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _branchId,
+                              initialValue: _branchId,
                               items: state.branches
                                   .map((b) => DropdownMenuItem(
                                         value: b.id,
@@ -642,9 +640,10 @@ class _AdminAddEditManagerScreenState extends State<AdminAddEditManagerScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: state.shops.any((s) => s.name == _shopName)
-                                  ? _shopName
-                                  : state.shops.first.name,
+                              initialValue:
+                                  state.shops.any((s) => s.name == _shopName)
+                                      ? _shopName
+                                      : state.shops.first.name,
                               items: state.shops
                                   .map((s) => DropdownMenuItem(
                                         value: s.name,
@@ -661,10 +660,10 @@ class _AdminAddEditManagerScreenState extends State<AdminAddEditManagerScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _status,
+                              initialValue: _status,
                               items: const ['Active', 'Inactive']
-                                  .map((s) =>
-                                      DropdownMenuItem(value: s, child: Text(s)))
+                                  .map((s) => DropdownMenuItem(
+                                      value: s, child: Text(s)))
                                   .toList(),
                               onChanged: (v) =>
                                   setState(() => _status = v ?? 'Active'),
@@ -825,7 +824,8 @@ class AdminCollectorDetailsScreen extends StatelessWidget {
                                     Text(p.trackingId,
                                         style: AppTypography.monoMd(
                                             color: AppColors.brandNavy)),
-                                    Text('${p.senderName} → ${p.destinationName}',
+                                    Text(
+                                        '${p.senderName} → ${p.destinationName}',
                                         style: AppTypography.bodySm(
                                             color: AppColors.onSurfaceVariant)),
                                   ],
@@ -909,8 +909,7 @@ class _AdminAddEditCollectorScreenState
     _nameCtrl = TextEditingController(text: existing?.name ?? 'Aravind S.');
     _phoneCtrl =
         TextEditingController(text: existing?.phone ?? '+91 98421 77650');
-    _loginCtrl =
-        TextEditingController(text: existing?.loginId ?? 'COL-M01-04');
+    _loginCtrl = TextEditingController(text: existing?.loginId ?? 'COL-M01-04');
     _pwdCtrl = TextEditingController(text: '••••••••');
     _branchId = existing?.branchId ??
         (widget.args?['branchId'] as String?) ??
@@ -1059,7 +1058,7 @@ class _AdminAddEditCollectorScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _branchId,
+                              initialValue: _branchId,
                               items: state.branches
                                   .map((b) => DropdownMenuItem(
                                         value: b.id,
@@ -1084,7 +1083,7 @@ class _AdminAddEditCollectorScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _managerId,
+                              initialValue: _managerId,
                               items: availableMgrs
                                   .map((m) => DropdownMenuItem(
                                         value: m.id,
@@ -1102,10 +1101,10 @@ class _AdminAddEditCollectorScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _status,
+                              initialValue: _status,
                               items: const ['Active', 'Inactive']
-                                  .map((s) =>
-                                      DropdownMenuItem(value: s, child: Text(s)))
+                                  .map((s) => DropdownMenuItem(
+                                      value: s, child: Text(s)))
                                   .toList(),
                               onChanged: (v) =>
                                   setState(() => _status = v ?? 'Active'),

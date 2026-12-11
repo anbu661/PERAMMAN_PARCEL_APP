@@ -32,9 +32,8 @@ class _WizardProgressBar extends StatelessWidget {
                   Container(
                     height: 6,
                     decoration: BoxDecoration(
-                      color: active
-                          ? AppColors.primary
-                          : AppColors.outlineVariant,
+                      color:
+                          active ? AppColors.primary : AppColors.outlineVariant,
                       borderRadius: BorderRadius.circular(9999),
                     ),
                   ),
@@ -142,7 +141,8 @@ class _AdminCreateBranchStep1ScreenState
             WhiteAppHeader(
               title: 'Create Branch',
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: BorderRadius.circular(9999),
@@ -227,7 +227,7 @@ class _AdminCreateBranchStep1ScreenState
                                       const SizedBox(height: 6),
                                       DropdownButtonFormField<String>(
                                         isExpanded: true,
-                                        value: _status,
+                                        initialValue: _status,
                                         items: const ['Active', 'Inactive']
                                             .map((s) => DropdownMenuItem(
                                                 value: s, child: Text(s)))
@@ -378,8 +378,7 @@ class _AdminCreateBranchManagerStep2ScreenState
       status: _status,
     );
     w.createdManagerId = mgr.id;
-    Navigator.of(context)
-        .pushNamed(AppRoutes.adminCreateBranchCollectorStep3);
+    Navigator.of(context).pushNamed(AppRoutes.adminCreateBranchCollectorStep3);
   }
 
   @override
@@ -395,7 +394,8 @@ class _AdminCreateBranchManagerStep2ScreenState
             WhiteAppHeader(
               title: 'Create Manager',
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: BorderRadius.circular(9999),
@@ -528,10 +528,10 @@ class _AdminCreateBranchManagerStep2ScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _status,
+                              initialValue: _status,
                               items: const ['Active', 'Inactive']
-                                  .map((s) =>
-                                      DropdownMenuItem(value: s, child: Text(s)))
+                                  .map((s) => DropdownMenuItem(
+                                      value: s, child: Text(s)))
                                   .toList(),
                               onChanged: (v) =>
                                   setState(() => _status = v ?? 'Active'),
@@ -630,7 +630,8 @@ class _AdminCreateBranchCollectorStep3ScreenState
             WhiteAppHeader(
               title: 'Create Collector',
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: BorderRadius.circular(9999),
@@ -775,10 +776,10 @@ class _AdminCreateBranchCollectorStep3ScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _status,
+                              initialValue: _status,
                               items: const ['Active', 'Inactive']
-                                  .map((s) =>
-                                      DropdownMenuItem(value: s, child: Text(s)))
+                                  .map((s) => DropdownMenuItem(
+                                      value: s, child: Text(s)))
                                   .toList(),
                               onChanged: (v) =>
                                   setState(() => _status = v ?? 'Active'),
@@ -826,7 +827,8 @@ class _AdminAssignShopsStep4ScreenState
 
   void _finish() {
     final state = context.read<AppState>();
-    final branchId = state.branchWizard.createdBranchId ?? state.branches.first.id;
+    final branchId =
+        state.branchWizard.createdBranchId ?? state.branches.first.id;
     state.assignShopsToBranch(branchId, _selectedIds.toList());
     setState(() => _completed = true);
   }
@@ -844,7 +846,8 @@ class _AdminAssignShopsStep4ScreenState
             WhiteAppHeader(
               title: 'Assign Shops',
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: BorderRadius.circular(9999),
@@ -873,7 +876,8 @@ class _AdminAssignShopsStep4ScreenState
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(Icons.check_circle,
-                                  size: 16, color: AppColors.onSuccessContainer),
+                                  size: 16,
+                                  color: AppColors.onSuccessContainer),
                               const SizedBox(width: 6),
                               Text('Branch, Manager & Collector Created',
                                   style: AppTypography.labelSm(
@@ -897,10 +901,11 @@ class _AdminAssignShopsStep4ScreenState
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Select Existing Shops',
-                          style:
-                              AppTypography.titleMd(color: AppColors.brandNavy)),
+                          style: AppTypography.titleMd(
+                              color: AppColors.brandNavy)),
                       Text('${_selectedIds.length} selected',
-                          style: AppTypography.monoSm(color: AppColors.primary)),
+                          style:
+                              AppTypography.monoSm(color: AppColors.primary)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -1022,7 +1027,8 @@ class _AdminAssignShopsStep4ScreenState
                       ),
                     ),
                     child: Text('Skip & Finish Later',
-                        style: AppTypography.labelLg(color: AppColors.brandNavy)),
+                        style:
+                            AppTypography.labelLg(color: AppColors.brandNavy)),
                   ),
                 ],
               ),

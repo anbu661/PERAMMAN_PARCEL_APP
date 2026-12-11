@@ -53,8 +53,7 @@ class PerammanParcelApp extends StatelessWidget {
           final role = state.currentRole!;
           final allowedAdminRegister =
               role == UserRole.admin && route.startsWith('/manager/register');
-          final allowedAdminConfirm =
-              role == UserRole.admin &&
+          final allowedAdminConfirm = role == UserRole.admin &&
               (route == AppRoutes.managerAssignCollectorStep3 ||
                   route == AppRoutes.managerConfirmParcel);
 
@@ -174,10 +173,7 @@ class PerammanParcelApp extends StatelessWidget {
       case AppRoutes.managerNotifications:
         return const ManagerNotificationsScreen();
       case AppRoutes.managerRegisterParcel:
-        final map = args is Map<String, dynamic> ? args : null;
-        return ManagerRegisterParcelScreen(
-          initialMode: map?['mode'] as String?,
-        );
+        return const ManagerRegisterParcelScreen();
       case AppRoutes.managerRegisterCharges:
         return const ManagerRegisterChargesScreen();
       case AppRoutes.managerAssignCollectorStep3:

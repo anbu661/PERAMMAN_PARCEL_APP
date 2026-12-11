@@ -17,9 +17,8 @@ class CollectorDashboardScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final u = state.currentUser;
     final orders = state.visibleParcels;
-    final completed = orders
-        .where((p) => p.status.toLowerCase().contains('deliver'))
-        .length;
+    final completed =
+        orders.where((p) => p.status.toLowerCase().contains('deliver')).length;
     final pending = orders.length - completed;
     final inTransit = orders
         .where((p) => p.status == 'In Transit' || p.status == 'Dispatched')
@@ -38,7 +37,8 @@ class CollectorDashboardScreen extends StatelessWidget {
             Container(
               decoration: const BoxDecoration(
                 color: AppColors.primary,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                borderRadius:
+                    BorderRadius.vertical(bottom: Radius.circular(24)),
               ),
               child: SafeArea(
                 bottom: false,
@@ -64,8 +64,8 @@ class CollectorDashboardScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(u?.name ?? 'Aravind S.',
-                                  style:
-                                      AppTypography.titleLg(color: Colors.white)),
+                                  style: AppTypography.titleLg(
+                                      color: Colors.white)),
                               Text(
                                 'Mgr: ${u?.parentManagerName ?? 'Karthik R.'}',
                                 style: AppTypography.labelSm(
@@ -490,12 +490,12 @@ class CollectorNotificationsScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(14),
                           onTap: () {
                             if (n.trackingId != null) {
-                              final p = state.findParcelByCodeOrTracking(
-                                  n.trackingId!);
+                              final p = state
+                                  .findParcelByCodeOrTracking(n.trackingId!);
                               if (p != null) {
                                 state.selectParcel(p.id);
-                                Navigator.of(context).pushNamed(
-                                    AppRoutes.collectorOrderDetails);
+                                Navigator.of(context)
+                                    .pushNamed(AppRoutes.collectorOrderDetails);
                               }
                             }
                           },
@@ -683,8 +683,7 @@ class CollectorOrderDetailsScreen extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Tracking ID',
-                                style: AppTypography.labelSm()),
+                            Text('Tracking ID', style: AppTypography.labelSm()),
                             Text(p.trackingId,
                                 style: AppTypography.monoMd(
                                     color: AppColors.brandNavy)),
@@ -711,8 +710,8 @@ class CollectorOrderDetailsScreen extends StatelessWidget {
                             Expanded(
                                 child: _MiniPair('Shop Name', p.senderName)),
                             Expanded(
-                                child: _MiniPair(
-                                    'Sender Mobile', p.senderMobile)),
+                                child:
+                                    _MiniPair('Sender Mobile', p.senderMobile)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -758,8 +757,7 @@ class CollectorOrderDetailsScreen extends StatelessWidget {
                           children: [
                             Expanded(
                                 child: _MiniPair('Description', p.description)),
-                            Expanded(
-                                child: _MiniPair('Category', p.category)),
+                            Expanded(child: _MiniPair('Category', p.category)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -984,15 +982,17 @@ class _CollectorQrScannerScreenState extends State<CollectorQrScannerScreen> {
       });
       return;
     }
-    final refreshed = context.read<AppState>().allParcels.cast<ParcelModel?>().firstWhere(
-          (p) => p?.id == parcel.id,
-          orElse: () => parcel,
-        );
+    final refreshed =
+        context.read<AppState>().allParcels.cast<ParcelModel?>().firstWhere(
+              (p) => p?.id == parcel.id,
+              orElse: () => parcel,
+            );
     setState(() {
       _submitting = false;
       _verifiedParcel = refreshed;
       _toast = true;
-      final nextOptions = refreshed != null ? _availableStagesFor(refreshed) : _stages;
+      final nextOptions =
+          refreshed != null ? _availableStagesFor(refreshed) : _stages;
       if (nextOptions.isNotEmpty && !nextOptions.contains(_nextStage)) {
         _nextStage = nextOptions.first;
       }
@@ -1047,8 +1047,8 @@ class _CollectorQrScannerScreenState extends State<CollectorQrScannerScreen> {
                       ),
                     ),
                     Text('Scan Parcel QR',
-                        style:
-                            AppTypography.titleLg(color: AppColors.darkOnSurface)),
+                        style: AppTypography.titleLg(
+                            color: AppColors.darkOnSurface)),
                     IconButton(
                       onPressed: _toggleTorch,
                       icon: Icon(
@@ -1157,7 +1157,8 @@ class _CollectorQrScannerScreenState extends State<CollectorQrScannerScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(Icons.verified,
-                                            color: AppColors.onSuccessContainer),
+                                            color:
+                                                AppColors.onSuccessContainer),
                                         const SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
@@ -1219,9 +1220,10 @@ class _CollectorQrScannerScreenState extends State<CollectorQrScannerScreen> {
                                     style: AppTypography.labelMd()),
                                 const SizedBox(height: 6),
                                 DropdownButtonFormField<String>(
-                                  initialValue: availableStages.contains(_nextStage)
-                                      ? _nextStage
-                                      : availableStages.first,
+                                  initialValue:
+                                      availableStages.contains(_nextStage)
+                                          ? _nextStage
+                                          : availableStages.first,
                                   isExpanded: true,
                                   items: availableStages
                                       .map((s) => DropdownMenuItem(
@@ -1310,19 +1312,32 @@ class _CollectorOrderHistoryScreenState
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _DateChip('Today', _dateChip == 'today',
-                            () => setState(() => _dateChip = 'today')),
+                        PillFilterChip(
+                          compact: true,
+                          label: 'Today',
+                          active: _dateChip == 'today',
+                          onTap: () => setState(() => _dateChip = 'today'),
+                        ),
                         const SizedBox(width: 8),
-                        _DateChip('Yesterday', _dateChip == 'yesterday',
-                            () => setState(() => _dateChip = 'yesterday')),
+                        PillFilterChip(
+                          compact: true,
+                          label: 'Yesterday',
+                          active: _dateChip == 'yesterday',
+                          onTap: () => setState(() => _dateChip = 'yesterday'),
+                        ),
                         const SizedBox(width: 8),
-                        _DateChip('This Week', _dateChip == 'week',
-                            () => setState(() => _dateChip = 'week')),
+                        PillFilterChip(
+                          compact: true,
+                          label: 'This Week',
+                          active: _dateChip == 'week',
+                          onTap: () => setState(() => _dateChip = 'week'),
+                        ),
                         const SizedBox(width: 8),
-                        _DateChip(
-                          'Custom Date',
-                          _showCustomDate,
-                          () => setState(
+                        PillFilterChip(
+                          compact: true,
+                          label: 'Custom Date',
+                          active: _showCustomDate,
+                          onTap: () => setState(
                               () => _showCustomDate = !_showCustomDate),
                         ),
                       ],
@@ -1405,33 +1420,6 @@ class _CollectorOrderHistoryScreenState
   }
 }
 
-class _DateChip extends StatelessWidget {
-  const _DateChip(this.label, this.active, this.onTap);
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelSm(
-            color: active ? Colors.white : AppColors.brandNavy,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class CollectorProfileScreen extends StatelessWidget {
   const CollectorProfileScreen({super.key});
 
@@ -1489,8 +1477,8 @@ class CollectorProfileScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(
-                          child: _MiniPair('Assigned Branch',
-                              u?.branchName ?? 'MPT OFFICE'),
+                          child: _MiniPair(
+                              'Assigned Branch', u?.branchName ?? 'MPT OFFICE'),
                         ),
                         Expanded(
                           child: _MiniPair('Assigned Manager',
@@ -1649,14 +1637,12 @@ class _CollectorEditProfileScreenState
                       children: [
                         TextField(
                           controller: _emailCtrl,
-                          decoration:
-                              const InputDecoration(labelText: 'Email'),
+                          decoration: const InputDecoration(labelText: 'Email'),
                         ),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _phoneCtrl,
-                          decoration:
-                              const InputDecoration(labelText: 'Phone'),
+                          decoration: const InputDecoration(labelText: 'Phone'),
                         ),
                         const SizedBox(height: 14),
                         const Divider(),

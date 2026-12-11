@@ -1,4 +1,4 @@
-/// Named route constants mapping every Stitch HTML screen into Flutter.
+/// Named route constants across Shared, Admin, Manager, and Collector flows.
 class AppRoutes {
   AppRoutes._();
 
@@ -15,8 +15,10 @@ class AppRoutes {
   static const String adminBranches = '/admin/branches';
   static const String adminBranchDetails = '/admin/branch-details';
   static const String adminCreateBranchStep1 = '/admin/create-branch/step-1';
-  static const String adminCreateBranchManagerStep2 = '/admin/create-branch/step-2';
-  static const String adminCreateBranchCollectorStep3 = '/admin/create-branch/step-3';
+  static const String adminCreateBranchManagerStep2 =
+      '/admin/create-branch/step-2';
+  static const String adminCreateBranchCollectorStep3 =
+      '/admin/create-branch/step-3';
   static const String adminAssignShopsStep4 = '/admin/create-branch/step-4';
   static const String adminUserManagement = '/admin/users';
   static const String adminManagerDetails = '/admin/manager-details';
@@ -48,7 +50,8 @@ class AppRoutes {
   static const String managerQrScanner = '/manager/scan-qr';
   static const String managerTrackParcel = '/manager/track-parcel';
   static const String managerCollectors = '/manager/collectors';
-  static const String managerAssignOrderDetails = '/manager/assign-order-details';
+  static const String managerAssignOrderDetails =
+      '/manager/assign-order-details';
   static const String managerReports = '/manager/reports';
   static const String managerSettings = '/manager/settings';
   static const String managerProfile = '/manager/profile';

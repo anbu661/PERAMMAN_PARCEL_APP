@@ -99,9 +99,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                               style: AppTypography.monoMd(
                                       color: AppColors.brandNavy)
                                   .copyWith(letterSpacing: 6),
-                              validator: (v) => (v == null || v.trim().length != 6)
-                                  ? 'Enter 6-digit code'
-                                  : null,
+                              validator: (v) =>
+                                  (v == null || v.trim().length != 6)
+                                      ? 'Enter 6-digit code'
+                                      : null,
                               decoration: const InputDecoration(
                                 counterText: '',
                                 hintText: '6-digit code',

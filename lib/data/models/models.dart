@@ -104,7 +104,8 @@ class AppUser {
         branchCode: json['branch_code'],
         parentManagerId: json['parent_manager_id']?.toString(),
         parentManagerName: json['parent_manager_name'],
-        assignedShopName: json['assigned_shop_name'] ?? json['assignedShopName'],
+        assignedShopName:
+            json['assigned_shop_name'] ?? json['assignedShopName'],
         status: json['status'] ?? 'Active',
         lastLoginAt: json['last_login_at'] ?? '01 Nov 2026 • 08:15 AM',
       );
@@ -331,8 +332,11 @@ class PricingConfigModel {
     this.maxDimensionsCm = '120 × 90 × 90',
   });
 
-  List<String> get productTypeList =>
-      productTypes.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  List<String> get productTypeList => productTypes
+      .split(',')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
 
   double rateForCategory(String category) {
     final lower = category.toLowerCase();
@@ -370,8 +374,7 @@ class PricingConfigModel {
         smallRate: (json['small_rate'] as num?)?.toDouble() ?? 40,
         mediumRate: (json['medium_rate'] as num?)?.toDouble() ?? 55,
         largeRate: (json['large_rate'] as num?)?.toDouble() ?? 75,
-        collectionCharge:
-            (json['collection_charge'] as num?)?.toDouble() ?? 30,
+        collectionCharge: (json['collection_charge'] as num?)?.toDouble() ?? 30,
         maxWeightKg: (json['max_weight_kg'] as num?)?.toDouble() ?? 50,
         minCharge: (json['min_charge'] as num?)?.toDouble() ?? 50,
         maxDimensionsCm: json['max_dimensions_cm'] ?? '120 × 90 × 90',
@@ -583,8 +586,7 @@ class ParcelModel {
         dimensionsCm: json['dimensions_cm'] ?? '',
         category: json['category'] ?? '',
         baseCharge: (json['base_charge'] as num?)?.toDouble() ?? 0,
-        additionalCharge:
-            (json['additional_charge'] as num?)?.toDouble() ?? 0,
+        additionalCharge: (json['additional_charge'] as num?)?.toDouble() ?? 0,
         totalCharge: (json['total_charge'] as num?)?.toDouble() ?? 0,
         status: json['status'] ?? 'Order Placed',
         managerId: json['manager_id']?.toString() ?? '',
@@ -637,11 +639,15 @@ class ParcelDraft {
   String entryType;
   String branchId;
   String sourceName;
+  String? shopId;
+  String? shopCode;
+  String shopName;
   String senderName;
   String senderMobile;
   String senderAddress;
   String receiverName;
   String receiverMobile;
+  String receiverAddress;
   String destinationType;
   String destinationName;
   String destinationAddress;
@@ -657,19 +663,20 @@ class ParcelDraft {
   String? collectorId;
   String collectorName;
   String collectorPhone;
-  String? collectionDate;
-  String? collectionTime;
-  String? responsiblePerson;
 
   ParcelDraft({
     this.entryType = 'Office Entry',
     this.branchId = 'b2',
-    this.sourceName = 'Chennai Main Hub (CHN-01)',
-    this.senderName = 'Ravi Kumar Traders',
-    this.senderMobile = '+91 98765 43210',
-    this.senderAddress = '18 GST Road, Guindy, Chennai 600032',
-    this.receiverName = 'Arun Kumar',
-    this.receiverMobile = '+91 87654 32109',
+    this.sourceName = 'MPT OFFICE (SVK_MPT)',
+    this.shopId = 's1',
+    this.shopCode = 'SHP-MPT-01',
+    this.shopName = 'Sri Murugan Crackers',
+    this.senderName = 'Murugan S. (Sri Murugan Crackers)',
+    this.senderMobile = '+91 98421 44510',
+    this.senderAddress = '14 Bypass Road, Sivakasi, TN 626123',
+    this.receiverName = '',
+    this.receiverMobile = '',
+    this.receiverAddress = '',
     this.destinationType = 'outside',
     this.destinationName = 'Madurai Point Hub',
     this.destinationAddress = '42 West Masi Street, Madurai • +91 94431 22890',
@@ -685,9 +692,6 @@ class ParcelDraft {
     this.collectorId = 'u6',
     this.collectorName = 'Aravind S.',
     this.collectorPhone = '+91 98421 77650',
-    this.collectionDate,
-    this.collectionTime,
-    this.responsiblePerson,
   });
 }
 

@@ -77,22 +77,22 @@ class _AdminParcelsScreenState extends State<AdminParcelsScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _FilterChip(
+                        PillFilterChip(
                             label: 'All',
                             active: _filter == 'all',
                             onTap: () => setState(() => _filter = 'all')),
                         const SizedBox(width: 8),
-                        _FilterChip(
+                        PillFilterChip(
                             label: 'Pending',
                             active: _filter == 'pending',
                             onTap: () => setState(() => _filter = 'pending')),
                         const SizedBox(width: 8),
-                        _FilterChip(
+                        PillFilterChip(
                             label: 'In Transit',
                             active: _filter == 'transit',
                             onTap: () => setState(() => _filter = 'transit')),
                         const SizedBox(width: 8),
-                        _FilterChip(
+                        PillFilterChip(
                             label: 'Delivered',
                             active: _filter == 'delivered',
                             onTap: () => setState(() => _filter = 'delivered')),
@@ -160,38 +160,6 @@ class _AdminParcelsScreenState extends State<AdminParcelsScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelMd(
-            color: active ? Colors.white : AppColors.brandNavy,
-          ),
         ),
       ),
     );
@@ -424,9 +392,8 @@ class _AdminTrackParcelScreenState extends State<AdminTrackParcelScreen> {
   }
 
   void _track() {
-    final p = context
-        .read<AppState>()
-        .findParcelByCodeOrTracking(_searchCtrl.text);
+    final p =
+        context.read<AppState>().findParcelByCodeOrTracking(_searchCtrl.text);
     setState(() {
       if (p != null) {
         _found = p;
@@ -642,8 +609,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(_rangeLabel,
-                            style:
-                                AppTypography.bodyMd(color: AppColors.brandNavy)),
+                            style: AppTypography.bodyMd(
+                                color: AppColors.brandNavy)),
                         const Icon(Icons.calendar_today,
                             size: 18, color: AppColors.primary),
                       ],
@@ -1013,8 +980,8 @@ class _SettingsRow extends StatelessWidget {
           ? Text(subtitle!,
               style: AppTypography.bodySm(color: AppColors.onSurfaceVariant))
           : null,
-      trailing: const Icon(Icons.chevron_right,
-          color: AppColors.onSurfaceVariant),
+      trailing:
+          const Icon(Icons.chevron_right, color: AppColors.onSurfaceVariant),
     );
   }
 }
@@ -1037,8 +1004,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
     super.initState();
     final u = context.read<AppState>().currentUser;
     _nameCtrl = TextEditingController(text: u?.name ?? 'Admin User');
-    _emailCtrl =
-        TextEditingController(text: u?.email ?? 'admin@peramman.com');
+    _emailCtrl = TextEditingController(text: u?.email ?? 'admin@peramman.com');
     _phoneCtrl = TextEditingController(text: u?.phone ?? '+91 98421 00100');
   }
 

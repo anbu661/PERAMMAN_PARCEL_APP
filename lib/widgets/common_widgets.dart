@@ -139,8 +139,9 @@ class CobaltHeader extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title!,
-                    textAlign:
-                        leading == null && onBack == null ? TextAlign.left : TextAlign.center,
+                    textAlign: leading == null && onBack == null
+                        ? TextAlign.left
+                        : TextAlign.center,
                     style: AppTypography.titleLg(color: Colors.white),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -154,7 +155,7 @@ class CobaltHeader extends StatelessWidget {
   }
 }
 
-/// Elevated crisp white card matching Stitch border + subtle ambient shadow.
+/// Elevated white card with subtle border and shadow.
 class StitchCard extends StatelessWidget {
   const StitchCard({
     super.key,
@@ -209,7 +210,7 @@ class StitchCard extends StatelessWidget {
   }
 }
 
-/// Semantic status pill badge matching all Stitch status variants.
+/// Semantic status pill badge for parcel, branch, and user states.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.label});
 
@@ -266,7 +267,8 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTypography.labelSm(color: fg).copyWith(fontWeight: FontWeight.w600),
+        style: AppTypography.labelSm(color: fg)
+            .copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -390,7 +392,8 @@ class RoleSegmentedSwitch extends StatelessWidget {
                   role.label,
                   style: AppTypography.labelMd(
                     color: isSel ? Colors.white : AppColors.brandNavy,
-                  ).copyWith(fontWeight: isSel ? FontWeight.w700 : FontWeight.w600),
+                  ).copyWith(
+                      fontWeight: isSel ? FontWeight.w700 : FontWeight.w600),
                 ),
               ),
             ),
@@ -438,7 +441,8 @@ class PrimaryButton extends StatelessWidget {
             ? const SizedBox(
                 height: 20,
                 width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -448,7 +452,13 @@ class PrimaryButton extends StatelessWidget {
                     Icon(icon, size: 18),
                     const SizedBox(width: 8),
                   ],
-                  Text(label, style: AppTypography.labelLg(color: Colors.white)),
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelLg(color: Colors.white),
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -474,7 +484,8 @@ class NotificationBellButton extends StatelessWidget {
       children: [
         IconButton(
           onPressed: onTap,
-          icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 24),
+          icon: const Icon(Icons.notifications_outlined,
+              color: Colors.white, size: 24),
         ),
         if (count > 0)
           Positioned(
@@ -490,7 +501,8 @@ class NotificationBellButton extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 count.toString(),
-                style: AppTypography.labelSm(color: Colors.white).copyWith(fontSize: 10),
+                style: AppTypography.labelSm(color: Colors.white)
+                    .copyWith(fontSize: 10),
               ),
             ),
           ),
@@ -499,7 +511,7 @@ class NotificationBellButton extends StatelessWidget {
   }
 }
 
-/// Inline green/red toast banner used in Stitch forms.
+/// Inline success or error status banner used across forms.
 class InlineBanner extends StatelessWidget {
   const InlineBanner({
     super.key,
@@ -523,7 +535,9 @@ class InlineBanner extends StatelessWidget {
         message,
         textAlign: TextAlign.center,
         style: AppTypography.bodySm(
-          color: isError ? AppColors.onErrorContainer : AppColors.onSuccessContainer,
+          color: isError
+              ? AppColors.onErrorContainer
+              : AppColors.onSuccessContainer,
         ).copyWith(fontWeight: FontWeight.w500),
       ),
     );
@@ -545,25 +559,40 @@ class RoleBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = switch (role) {
       UserRole.admin => const [
-          _NavItem('Home', Icons.home_outlined, Icons.home, AppRoutes.adminDashboard),
-          _NavItem('Branches', Icons.apartment_outlined, Icons.apartment, AppRoutes.adminBranches),
-          _NavItem('Orders', Icons.inventory_2_outlined, Icons.inventory_2, AppRoutes.adminParcels),
-          _NavItem('Reports', Icons.bar_chart_outlined, Icons.bar_chart, AppRoutes.adminReports),
-          _NavItem('Settings', Icons.settings_outlined, Icons.settings, AppRoutes.adminSettings),
+          _NavItem('Home', Icons.home_outlined, Icons.home,
+              AppRoutes.adminDashboard),
+          _NavItem('Branches', Icons.apartment_outlined, Icons.apartment,
+              AppRoutes.adminBranches),
+          _NavItem('Orders', Icons.inventory_2_outlined, Icons.inventory_2,
+              AppRoutes.adminParcels),
+          _NavItem('Reports', Icons.bar_chart_outlined, Icons.bar_chart,
+              AppRoutes.adminReports),
+          _NavItem('Settings', Icons.settings_outlined, Icons.settings,
+              AppRoutes.adminSettings),
         ],
       UserRole.manager => const [
-          _NavItem('Home', Icons.home_outlined, Icons.home, AppRoutes.managerDashboard),
-          _NavItem('Orders', Icons.inventory_2_outlined, Icons.inventory_2, AppRoutes.managerParcels),
-          _NavItem('Collectors', Icons.delivery_dining_outlined, Icons.delivery_dining, AppRoutes.managerCollectors),
-          _NavItem('History', Icons.history_outlined, Icons.history, AppRoutes.managerReports),
-          _NavItem('Profile', Icons.person_outline, Icons.person, AppRoutes.managerSettings),
+          _NavItem('Home', Icons.home_outlined, Icons.home,
+              AppRoutes.managerDashboard),
+          _NavItem('Orders', Icons.inventory_2_outlined, Icons.inventory_2,
+              AppRoutes.managerParcels),
+          _NavItem('Collectors', Icons.delivery_dining_outlined,
+              Icons.delivery_dining, AppRoutes.managerCollectors),
+          _NavItem('History', Icons.history_outlined, Icons.history,
+              AppRoutes.managerReports),
+          _NavItem('Profile', Icons.person_outline, Icons.person,
+              AppRoutes.managerSettings),
         ],
       UserRole.collector => const [
-          _NavItem('Home', Icons.home_outlined, Icons.home, AppRoutes.collectorDashboard),
-          _NavItem('My Orders', Icons.inventory_2_outlined, Icons.inventory_2, AppRoutes.collectorMyOrders),
-          _NavItem('Scan QR', Icons.qr_code_scanner, Icons.qr_code_scanner, AppRoutes.collectorQrScanner),
-          _NavItem('History', Icons.history_outlined, Icons.history, AppRoutes.collectorOrderHistory),
-          _NavItem('Profile', Icons.person_outline, Icons.person, AppRoutes.collectorProfile),
+          _NavItem('Home', Icons.home_outlined, Icons.home,
+              AppRoutes.collectorDashboard),
+          _NavItem('My Orders', Icons.inventory_2_outlined, Icons.inventory_2,
+              AppRoutes.collectorMyOrders),
+          _NavItem('Scan QR', Icons.qr_code_scanner, Icons.qr_code_scanner,
+              AppRoutes.collectorQrScanner),
+          _NavItem('History', Icons.history_outlined, Icons.history,
+              AppRoutes.collectorOrderHistory),
+          _NavItem('Profile', Icons.person_outline, Icons.person,
+              AppRoutes.collectorProfile),
         ],
     };
 
@@ -584,14 +613,17 @@ class RoleBottomNav extends StatelessWidget {
                 child: InkWell(
                   onTap: isActive
                       ? null
-                      : () => Navigator.of(context).pushReplacementNamed(item.route),
+                      : () => Navigator.of(context)
+                          .pushReplacementNamed(item.route),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         isActive ? item.activeIcon : item.icon,
                         size: 22,
-                        color: isActive ? AppColors.primary : AppColors.onSurfaceVariant,
+                        color: isActive
+                            ? AppColors.primary
+                            : AppColors.onSurfaceVariant,
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -599,7 +631,9 @@ class RoleBottomNav extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.labelSm(
-                          color: isActive ? AppColors.primary : AppColors.onSurfaceVariant,
+                          color: isActive
+                              ? AppColors.primary
+                              : AppColors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -701,12 +735,14 @@ class SplashHeroFallback extends StatelessWidget {
           Positioned(
             top: 40,
             right: 48,
-            child: Icon(Icons.location_on, size: 54, color: AppColors.primary.withValues(alpha: 0.25)),
+            child: Icon(Icons.location_on,
+                size: 54, color: AppColors.primary.withValues(alpha: 0.25)),
           ),
           Positioned(
             top: 70,
             left: 44,
-            child: Icon(Icons.route, size: 64, color: AppColors.info.withValues(alpha: 0.22)),
+            child: Icon(Icons.route,
+                size: 64, color: AppColors.info.withValues(alpha: 0.22)),
           ),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -767,7 +803,7 @@ class SummaryPair extends StatelessWidget {
   }
 }
 
-/// Shared camera + desktop-safe QR scanner viewfinder matching Stitch dark frame.
+/// Camera and manual-fallback QR scanner viewfinder.
 class QrCameraViewfinder extends StatefulWidget {
   const QrCameraViewfinder({
     super.key,
@@ -884,7 +920,8 @@ class _QrCameraViewfinderState extends State<QrCameraViewfinder> {
               Container(
                 color: Colors.black54,
                 child: const Center(
-                  child: CircularProgressIndicator(color: AppColors.darkPrimary),
+                  child:
+                      CircularProgressIndicator(color: AppColors.darkPrimary),
                 ),
               ),
           ],
@@ -946,6 +983,94 @@ class FadedEdgeImage extends StatelessWidget {
         fit: fit,
         alignment: alignment,
         errorBuilder: errorBuilder,
+      ),
+    );
+  }
+}
+
+/// Compact quick-action shortcut tile used in role dashboards.
+class QuickActionTile extends StatelessWidget {
+  const QuickActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeSize = compact ? 34.0 : 36.0;
+    return Expanded(
+      child: StitchCard(
+        radius: 12,
+        padding: compact
+            ? const EdgeInsets.symmetric(vertical: 10, horizontal: 4)
+            : const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: badgeSize,
+              height: badgeSize,
+              decoration: const BoxDecoration(
+                color: AppColors.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 18, color: AppColors.primary),
+            ),
+            SizedBox(height: compact ? 5 : 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSm(color: AppColors.brandNavy),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill filter chip shared across Parcel list and Collector Order History filters.
+class PillFilterChip extends StatelessWidget {
+  const PillFilterChip({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 7)
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? AppColors.primary : AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(9999),
+        ),
+        child: Text(
+          label,
+          style: (compact ? AppTypography.labelSm : AppTypography.labelMd)(
+            color: active ? Colors.white : AppColors.brandNavy,
+          ),
+        ),
       ),
     );
   }

@@ -41,9 +41,11 @@ class ApiClient {
     return decoded;
   }
 
-  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> post(
+      String path, Map<String, dynamic> body) async {
     final res = await http
-        .post(Uri.parse('$baseUrl$path'), headers: _headers, body: jsonEncode(body))
+        .post(Uri.parse('$baseUrl$path'),
+            headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 4));
     return _decode(res);
   }
@@ -55,16 +57,20 @@ class ApiClient {
     return _decode(res);
   }
 
-  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> put(
+      String path, Map<String, dynamic> body) async {
     final res = await http
-        .put(Uri.parse('$baseUrl$path'), headers: _headers, body: jsonEncode(body))
+        .put(Uri.parse('$baseUrl$path'),
+            headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 4));
     return _decode(res);
   }
 
-  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> patch(
+      String path, Map<String, dynamic> body) async {
     final res = await http
-        .patch(Uri.parse('$baseUrl$path'), headers: _headers, body: jsonEncode(body))
+        .patch(Uri.parse('$baseUrl$path'),
+            headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 4));
     return _decode(res);
   }

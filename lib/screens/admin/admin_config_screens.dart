@@ -322,7 +322,7 @@ class _AdminMessageConfigScreenState extends State<AdminMessageConfigScreen> {
                                 color: AppColors.brandNavy)),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: _selectedId,
+                          initialValue: _selectedId,
                           isExpanded: true,
                           items: templates
                               .map((t) => DropdownMenuItem(
@@ -442,8 +442,7 @@ class _AdminMessageConfigScreenState extends State<AdminMessageConfigScreen> {
                         message: 'Manager SMS / WhatsApp template saved.'),
                   ],
                   const SizedBox(height: 16),
-                  PrimaryButton(
-                      label: 'Save Message Config', onPressed: _save),
+                  PrimaryButton(label: 'Save Message Config', onPressed: _save),
                 ],
               ),
             ),

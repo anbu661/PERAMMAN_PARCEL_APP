@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Exact color palette tokens from Peramman Parcel Service Stitch Design System.
+/// Brand and semantic color tokens for Peramman Parcel Service.
 class AppColors {
   AppColors._();
 

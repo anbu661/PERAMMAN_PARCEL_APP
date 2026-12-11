@@ -110,8 +110,8 @@ class SplashScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(9999),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary
-                                      .withValues(alpha: 0.30),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.30),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
                                 ),

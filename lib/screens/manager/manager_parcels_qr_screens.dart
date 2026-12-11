@@ -58,8 +58,8 @@ class _ManagerParcelsScreenState extends State<ManagerParcelsScreen> {
               trailing: IconButton(
                 onPressed: () =>
                     Navigator.of(context).pushNamed(AppRoutes.managerQrScanner),
-                icon: const Icon(Icons.qr_code_scanner,
-                    color: AppColors.primary),
+                icon:
+                    const Icon(Icons.qr_code_scanner, color: AppColors.primary),
               ),
             ),
             Expanded(
@@ -78,17 +78,29 @@ class _ManagerParcelsScreenState extends State<ManagerParcelsScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _Chip('All', _filter == 'all',
-                            () => setState(() => _filter = 'all')),
+                        PillFilterChip(
+                          label: 'All',
+                          active: _filter == 'all',
+                          onTap: () => setState(() => _filter = 'all'),
+                        ),
                         const SizedBox(width: 8),
-                        _Chip('Pending', _filter == 'pending',
-                            () => setState(() => _filter = 'pending')),
+                        PillFilterChip(
+                          label: 'Pending',
+                          active: _filter == 'pending',
+                          onTap: () => setState(() => _filter = 'pending'),
+                        ),
                         const SizedBox(width: 8),
-                        _Chip('In Transit', _filter == 'in-transit',
-                            () => setState(() => _filter = 'in-transit')),
+                        PillFilterChip(
+                          label: 'In Transit',
+                          active: _filter == 'in-transit',
+                          onTap: () => setState(() => _filter = 'in-transit'),
+                        ),
                         const SizedBox(width: 8),
-                        _Chip('Delivered', _filter == 'delivered',
-                            () => setState(() => _filter = 'delivered')),
+                        PillFilterChip(
+                          label: 'Delivered',
+                          active: _filter == 'delivered',
+                          onTap: () => setState(() => _filter = 'delivered'),
+                        ),
                       ],
                     ),
                   ),
@@ -138,33 +150,6 @@ class _ManagerParcelsScreenState extends State<ManagerParcelsScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip(this.label, this.active, this.onTap);
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelMd(
-            color: active ? Colors.white : AppColors.brandNavy,
-          ),
         ),
       ),
     );
@@ -249,8 +234,8 @@ class ManagerParcelDetailsScreen extends StatelessWidget {
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (_) => AlertDialog(
-                        title: Text(p.trackingId,
-                            style: AppTypography.monoMd()),
+                        title:
+                            Text(p.trackingId, style: AppTypography.monoMd()),
                         content: SizedBox(
                           width: 220,
                           height: 220,
@@ -510,8 +495,8 @@ class _ManagerQrScannerScreenState extends State<ManagerQrScannerScreen> {
                       ),
                     ),
                     Text('Scan Parcel QR',
-                        style:
-                            AppTypography.titleLg(color: AppColors.darkOnSurface)),
+                        style: AppTypography.titleLg(
+                            color: AppColors.darkOnSurface)),
                     IconButton(
                       onPressed: _toggleTorch,
                       icon: Icon(

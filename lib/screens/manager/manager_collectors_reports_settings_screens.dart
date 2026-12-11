@@ -454,11 +454,11 @@ class _ManagerReportsScreenState extends State<ManagerReportsScreen> {
                   ...shops.map((s) {
                     final shopParcels = parcels
                         .where((p) =>
-                            p.sourceName.toLowerCase() ==
-                            s.name.toLowerCase())
+                            p.sourceName.toLowerCase() == s.name.toLowerCase())
                         .toList();
                     final del = shopParcels
-                        .where((p) => p.status.toLowerCase().contains('deliver'))
+                        .where(
+                            (p) => p.status.toLowerCase().contains('deliver'))
                         .length;
                     final disp = shopParcels
                         .where((p) =>
@@ -541,7 +541,8 @@ class _ManagerReportsScreenState extends State<ManagerReportsScreen> {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Shop history report downloaded (CSV).'),
+                          content:
+                              Text('Shop history report downloaded (CSV).'),
                         ),
                       );
                     },
@@ -708,8 +709,8 @@ class ManagerSettingsScreen extends StatelessWidget {
                         ListTile(
                           onTap: () => Navigator.of(context)
                               .pushNamed(AppRoutes.rulesRegulations),
-                          leading: const Icon(Icons.gavel,
-                              color: AppColors.primary),
+                          leading:
+                              const Icon(Icons.gavel, color: AppColors.primary),
                           title: Text('Rules & Regulations',
                               style: AppTypography.titleMd(
                                   color: AppColors.brandNavy)),
@@ -1063,8 +1064,8 @@ class MyAssignedShopDetailsScreen extends StatelessWidget {
                               const SizedBox(height: 10),
                               _IconLine(Icons.location_on_outlined, s.address),
                               const SizedBox(height: 6),
-                              _IconLine(
-                                  Icons.person_outline, 'Owner: ${s.ownerName}'),
+                              _IconLine(Icons.person_outline,
+                                  'Owner: ${s.ownerName}'),
                               const SizedBox(height: 6),
                               _IconLine(Icons.call_outlined, s.phone,
                                   color: AppColors.primary),

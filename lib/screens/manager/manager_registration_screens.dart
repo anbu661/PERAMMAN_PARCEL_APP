@@ -67,8 +67,7 @@ class _ParcelRegistrationStepper extends StatelessWidget {
 }
 
 class ManagerRegisterParcelScreen extends StatefulWidget {
-  const ManagerRegisterParcelScreen({super.key, this.initialMode});
-  final String? initialMode;
+  const ManagerRegisterParcelScreen({super.key});
 
   @override
   State<ManagerRegisterParcelScreen> createState() =>
@@ -78,10 +77,9 @@ class ManagerRegisterParcelScreen extends StatefulWidget {
 class _ManagerRegisterParcelScreenState
     extends State<ManagerRegisterParcelScreen> {
   final _formKey = GlobalKey<FormState>();
-  late bool _isCollection;
-  late TextEditingController _senderCtrl;
-  late TextEditingController _senderMobileCtrl;
-  late TextEditingController _senderAddrCtrl;
+  late TextEditingController _receiverNameCtrl;
+  late TextEditingController _receiverMobileCtrl;
+  late TextEditingController _receiverAddrCtrl;
   late TextEditingController _chennaiAddrCtrl;
   late TextEditingController _descCtrl;
   late TextEditingController _qtyCtrl;
@@ -89,14 +87,10 @@ class _ManagerRegisterParcelScreenState
   late TextEditingController _lenCtrl;
   late TextEditingController _widCtrl;
   late TextEditingController _heiCtrl;
-  late TextEditingController _colDateCtrl;
-  late TextEditingController _colTimeCtrl;
-  late TextEditingController _colPersonCtrl;
 
-  String _receiverId = 'r1';
   String _destType = 'outside';
   String _hubId = 'h1';
-  String _shopId = 's1';
+  String? _shopId;
   late String _productType;
   String _category = 'Medium';
 
@@ -104,12 +98,10 @@ class _ManagerRegisterParcelScreenState
   void initState() {
     super.initState();
     final state = context.read<AppState>();
-    _isCollection = widget.initialMode == 'collection' ||
-        state.parcelDraft.entryType == 'Collection Entry';
     final d = state.parcelDraft;
-    _senderCtrl = TextEditingController(text: d.senderName);
-    _senderMobileCtrl = TextEditingController(text: d.senderMobile);
-    _senderAddrCtrl = TextEditingController(text: d.senderAddress);
+    _receiverNameCtrl = TextEditingController(text: d.receiverName);
+    _receiverMobileCtrl = TextEditingController(text: d.receiverMobile);
+    _receiverAddrCtrl = TextEditingController(text: d.receiverAddress);
     _chennaiAddrCtrl = TextEditingController();
     _descCtrl = TextEditingController(text: d.description);
     _qtyCtrl = TextEditingController(text: d.quantity.toString());
@@ -117,22 +109,19 @@ class _ManagerRegisterParcelScreenState
     _lenCtrl = TextEditingController(text: '20');
     _widCtrl = TextEditingController(text: '20');
     _heiCtrl = TextEditingController(text: '15');
-    _colDateCtrl = TextEditingController(text: d.collectionDate ?? '2026-11-01');
-    _colTimeCtrl = TextEditingController(text: d.collectionTime ?? '14:30');
-    _colPersonCtrl = TextEditingController(text: d.responsiblePerson ?? 'Suresh M.');
     _productType = state.pricing.productTypeList.first;
     _hubId = state.activeHubs.isNotEmpty
         ? state.activeHubs.first.id
         : state.hubs.first.id;
-    _shopId = state.shops.first.id;
-    _receiverId = state.receivers.first.id;
+    final assignedShops = state.shopsForCurrentManager();
+    _shopId = assignedShops.isNotEmpty ? assignedShops.first.id : null;
   }
 
   @override
   void dispose() {
-    _senderCtrl.dispose();
-    _senderMobileCtrl.dispose();
-    _senderAddrCtrl.dispose();
+    _receiverNameCtrl.dispose();
+    _receiverMobileCtrl.dispose();
+    _receiverAddrCtrl.dispose();
     _chennaiAddrCtrl.dispose();
     _descCtrl.dispose();
     _qtyCtrl.dispose();
@@ -140,22 +129,36 @@ class _ManagerRegisterParcelScreenState
     _lenCtrl.dispose();
     _widCtrl.dispose();
     _heiCtrl.dispose();
-    _colDateCtrl.dispose();
-    _colTimeCtrl.dispose();
-    _colPersonCtrl.dispose();
     super.dispose();
+  }
+
+  String _formatSenderName(ShopModel shop) {
+    if (shop.ownerName.isNotEmpty && shop.ownerName != shop.name) {
+      return '${shop.ownerName} • ${shop.name}';
+    }
+    return shop.name;
   }
 
   double _computedCharge(AppState state) {
     final w = double.tryParse(_weightCtrl.text) ?? 1.0;
-    final base = state.calculateBaseCharge(w, _category);
-    final add = _isCollection ? state.pricing.collectionCharge : 0.0;
-    return base + add;
+    return state.calculateBaseCharge(w, _category);
   }
 
   void _proceed() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
     final state = context.read<AppState>();
+    final assignedShops = state.shopsForCurrentManager();
+    if (assignedShops.isEmpty || _shopId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No sender shop is assigned to your Manager account. Ask Admin to assign a shop first.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
     final weight = double.tryParse(_weightCtrl.text) ?? 1.0;
     if (weight > state.pricing.maxWeightKg) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -167,8 +170,10 @@ class _ManagerRegisterParcelScreenState
       return;
     }
 
-    final receiver = state.receivers.firstWhere((r) => r.id == _receiverId);
-    final shop = state.shops.firstWhere((s) => s.id == _shopId);
+    final shop = assignedShops.firstWhere(
+      (s) => s.id == _shopId,
+      orElse: () => assignedShops.first,
+    );
     final hub = state.hubs.firstWhere((h) => h.id == _hubId);
     final branch = state.branches.firstWhere(
       (b) => b.id == (state.currentUser?.branchId ?? 'b2'),
@@ -176,39 +181,38 @@ class _ManagerRegisterParcelScreenState
     );
     final rate = state.pricing.rateForCategory(_category);
     final base = state.calculateBaseCharge(weight, _category);
-    final add = _isCollection ? state.pricing.collectionCharge : 0.0;
 
     state.parcelDraft = ParcelDraft(
-      entryType: _isCollection ? 'Collection Entry' : 'Office Entry',
+      entryType: 'Office Entry',
       branchId: branch.id,
-      sourceName: _isCollection ? shop.name : '${branch.name} (${branch.code})',
-      senderName: _isCollection ? shop.name : _senderCtrl.text.trim(),
-      senderMobile: _isCollection ? shop.phone : _senderMobileCtrl.text.trim(),
-      senderAddress: _isCollection ? shop.address : _senderAddrCtrl.text.trim(),
-      receiverName: receiver.name,
-      receiverMobile: receiver.phone,
+      sourceName: '${branch.name} (${branch.code})',
+      shopId: shop.id,
+      shopCode: shop.shopCode,
+      shopName: shop.name,
+      senderName: _formatSenderName(shop),
+      senderMobile: shop.phone,
+      senderAddress: shop.address,
+      receiverName: _receiverNameCtrl.text.trim(),
+      receiverMobile: _receiverMobileCtrl.text.trim(),
+      receiverAddress: _receiverAddrCtrl.text.trim(),
       destinationType: _destType,
       destinationName: _destType == 'outside' ? hub.name : 'Chennai Direct',
       destinationAddress: _destType == 'outside'
           ? '${hub.address} • ${hub.phone}'
-          : (_chennaiAddrCtrl.text.trim().isNotEmpty
-              ? _chennaiAddrCtrl.text.trim()
-              : 'Chennai Local Delivery'),
+          : _chennaiAddrCtrl.text.trim(),
       productType: _productType,
       description: _descCtrl.text.trim(),
       quantity: int.tryParse(_qtyCtrl.text) ?? 1,
       weightKg: weight,
-      dimensionsCm: '${_lenCtrl.text} × ${_widCtrl.text} × ${_heiCtrl.text} cm',
+      dimensionsCm:
+          '${_lenCtrl.text.trim()} × ${_widCtrl.text.trim()} × ${_heiCtrl.text.trim()} cm',
       category: '$_category (₹${rate.toInt()}/kg)',
       baseCharge: base,
-      additionalCharge: add,
-      totalCharge: base + add,
+      additionalCharge: 0,
+      totalCharge: base,
       collectorId: state.parcelDraft.collectorId,
       collectorName: state.parcelDraft.collectorName,
       collectorPhone: state.parcelDraft.collectorPhone,
-      collectionDate: _colDateCtrl.text,
-      collectionTime: _colTimeCtrl.text,
-      responsiblePerson: _colPersonCtrl.text,
     );
 
     Navigator.of(context).pushNamed(AppRoutes.managerRegisterCharges);
@@ -217,8 +221,19 @@ class _ManagerRegisterParcelScreenState
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final receiver = state.receivers.firstWhere((r) => r.id == _receiverId);
-    final shop = state.shops.firstWhere((s) => s.id == _shopId);
+    final assignedShops = state.shopsForCurrentManager();
+    final ShopModel? selectedShop = assignedShops.isEmpty
+        ? null
+        : assignedShops.firstWhere(
+            (s) => s.id == _shopId,
+            orElse: () => assignedShops.first,
+          );
+    if (selectedShop != null && _shopId != selectedShop.id) {
+      _shopId = selectedShop.id;
+    } else if (selectedShop == null) {
+      _shopId = null;
+    }
+
     final hubs = state.activeHubs.isNotEmpty ? state.activeHubs : state.hubs;
     if (!hubs.any((h) => h.id == _hubId)) {
       _hubId = hubs.first.id;
@@ -228,6 +243,11 @@ class _ManagerRegisterParcelScreenState
       (b) => b.id == (state.currentUser?.branchId ?? 'b2'),
       orElse: () => state.branches.first,
     );
+    final destSummary = _destType == 'outside'
+        ? '${selectedHub.name} (${selectedHub.phone})'
+        : (_chennaiAddrCtrl.text.trim().isNotEmpty
+            ? 'Chennai • ${_chennaiAddrCtrl.text.trim()}'
+            : 'Chennai (Enter delivery address)');
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -245,107 +265,122 @@ class _ManagerRegisterParcelScreenState
                       const _ParcelRegistrationStepper(currentStep: 1),
                       const SizedBox(height: 16),
 
-                      // Entry Type Tabs (Office Entry / Collection Entry)
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.outlineVariant),
-                        ),
-                        child: Row(
+                      // Section A: Office & Sender Details
+                      StitchCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _isCollection = false),
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 9),
-                                  decoration: BoxDecoration(
-                                    color: !_isCollection
-                                        ? AppColors.primary
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  alignment: Alignment.center,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
                                   child: Text(
-                                    'OFFICE ENTRY',
-                                    style: AppTypography.labelMd(
-                                      color: !_isCollection
-                                          ? Colors.white
-                                          : AppColors.brandNavy,
-                                    ),
+                                    'Office & Sender Details',
+                                    style: AppTypography.titleMd(
+                                        color: AppColors.brandNavy),
                                   ),
                                 ),
-                              ),
+                                const StatusBadge(label: 'Office Entry'),
+                              ],
                             ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () =>
-                                    setState(() => _isCollection = true),
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 9),
-                                  decoration: BoxDecoration(
-                                    color: _isCollection
-                                        ? AppColors.primary
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'COLLECTION ENTRY',
-                                    style: AppTypography.labelMd(
-                                      color: _isCollection
-                                          ? Colors.white
-                                          : AppColors.brandNavy,
-                                    ),
-                                  ),
+                            const SizedBox(height: 12),
+                            Text('Parcel Office (Assigned)',
+                                style: AppTypography.labelMd()),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              key: ValueKey('office_${branch.id}'),
+                              initialValue: '${branch.name} (${branch.code})',
+                              readOnly: true,
+                              decoration: const InputDecoration(
+                                  fillColor: AppColors.surfaceContainerLow),
+                            ),
+                            const SizedBox(height: 12),
+                            Text('Select Sender Shop',
+                                style: AppTypography.labelMd()),
+                            const SizedBox(height: 6),
+                            if (assignedShops.isEmpty)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.warningContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                      color: AppColors.outlineVariant),
                                 ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(
+                                      Icons.store_mall_directory_outlined,
+                                      color: AppColors.onWarningContainer,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'No Sender Shops Assigned',
+                                            style: AppTypography.labelLg(
+                                                color: AppColors
+                                                    .onWarningContainer),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'No shops created by Admin are assigned to your account. Contact Admin to assign a shop before registering parcels.',
+                                            style: AppTypography.bodySm(
+                                                color: AppColors
+                                                    .onWarningContainer),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else ...[
+                              DropdownButtonFormField<String>(
+                                initialValue: selectedShop!.id,
+                                isExpanded: true,
+                                items: assignedShops
+                                    .map((s) => DropdownMenuItem(
+                                          value: s.id,
+                                          child: Text(
+                                            '${s.name} (${s.shopCode})',
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ))
+                                    .toList(),
+                                validator: (v) =>
+                                    v == null ? 'Select a sender shop' : null,
+                                onChanged: (v) =>
+                                    setState(() => _shopId = v ?? _shopId),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Office & Sender OR Collection Details
-                      if (!_isCollection)
-                        StitchCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Office & Sender',
-                                  style: AppTypography.titleMd(
-                                      color: AppColors.brandNavy)),
-                              const SizedBox(height: 10),
-                              Text('Parcel Office (Assigned)',
-                                  style: AppTypography.labelMd()),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                initialValue: '${branch.name} (${branch.code})',
-                                readOnly: true,
-                                decoration: const InputDecoration(
-                                    fillColor: AppColors.surfaceContainerLow),
-                              ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               Row(
                                 children: [
                                   Expanded(
+                                    flex: 2,
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text('Sender Name',
+                                        Text('Sender / Shop Name',
                                             style: AppTypography.labelMd()),
                                         const SizedBox(height: 6),
                                         TextFormField(
-                                          controller: _senderCtrl,
-                                          validator: (v) =>
-                                              (v == null || v.trim().isEmpty)
-                                                  ? 'Required'
-                                                  : null,
+                                          key:
+                                              ValueKey('sn_${selectedShop.id}'),
+                                          initialValue:
+                                              _formatSenderName(selectedShop),
+                                          readOnly: true,
+                                          decoration: const InputDecoration(
+                                            fillColor:
+                                                AppColors.surfaceContainerLow,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -356,138 +391,54 @@ class _ManagerRegisterParcelScreenState
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text('Sender Mobile',
+                                        Text('Shop ID',
                                             style: AppTypography.labelMd()),
                                         const SizedBox(height: 6),
                                         TextFormField(
-                                            controller: _senderMobileCtrl),
+                                          key:
+                                              ValueKey('sc_${selectedShop.id}'),
+                                          initialValue: selectedShop.shopCode,
+                                          readOnly: true,
+                                          decoration: const InputDecoration(
+                                            fillColor:
+                                                AppColors.surfaceContainerLow,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text('Sender Mobile Number',
+                                  style: AppTypography.labelMd()),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                key: ValueKey('sp_${selectedShop.id}'),
+                                initialValue: selectedShop.phone,
+                                readOnly: true,
+                                decoration: const InputDecoration(
+                                    fillColor: AppColors.surfaceContainerLow),
                               ),
                               const SizedBox(height: 10),
                               Text('Sender Address',
                                   style: AppTypography.labelMd()),
                               const SizedBox(height: 6),
                               TextFormField(
-                                controller: _senderAddrCtrl,
+                                key: ValueKey('sa_${selectedShop.id}'),
+                                initialValue: selectedShop.address,
                                 readOnly: true,
+                                maxLines: 2,
                                 decoration: const InputDecoration(
                                     fillColor: AppColors.surfaceContainerLow),
                               ),
                             ],
-                          ),
-                        )
-                      else
-                        StitchCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Collection Details',
-                                  style: AppTypography.titleMd(
-                                      color: AppColors.brandNavy)),
-                              const SizedBox(height: 10),
-                              Text('Shop / Collection Point (Assigned)',
-                                  style: AppTypography.labelMd()),
-                              const SizedBox(height: 6),
-                              DropdownButtonFormField<String>(
-                                value: _shopId,
-                                isExpanded: true,
-                                items: state.shops
-                                    .map((s) => DropdownMenuItem(
-                                          value: s.id,
-                                          child: Text(s.name),
-                                        ))
-                                    .toList(),
-                                onChanged: (v) =>
-                                    setState(() => _shopId = v ?? _shopId),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Collection Date',
-                                            style: AppTypography.labelMd()),
-                                        const SizedBox(height: 6),
-                                        TextFormField(controller: _colDateCtrl),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Collection Time',
-                                            style: AppTypography.labelMd()),
-                                        const SizedBox(height: 6),
-                                        TextFormField(controller: _colTimeCtrl),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text('Responsible Person',
-                                  style: AppTypography.labelMd()),
-                              const SizedBox(height: 6),
-                              TextFormField(controller: _colPersonCtrl),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Shop Mobile',
-                                            style: AppTypography.labelMd()),
-                                        const SizedBox(height: 6),
-                                        TextFormField(
-                                          key: ValueKey('sm_${shop.id}'),
-                                          initialValue: shop.phone,
-                                          readOnly: true,
-                                          decoration: const InputDecoration(
-                                              fillColor: AppColors
-                                                  .surfaceContainerLow),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text('Shop Address',
-                                            style: AppTypography.labelMd()),
-                                        const SizedBox(height: 6),
-                                        TextFormField(
-                                          key: ValueKey('sa_${shop.id}'),
-                                          initialValue: shop.address,
-                                          readOnly: true,
-                                          decoration: const InputDecoration(
-                                              fillColor: AppColors
-                                                  .surfaceContainerLow),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
+                      ),
                       const SizedBox(height: 14),
 
-                      // Receiver & Destination
+                      // Section B: Receiver & Destination Details
                       StitchCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -497,26 +448,26 @@ class _ManagerRegisterParcelScreenState
                                     color: AppColors.brandNavy)),
                             const SizedBox(height: 10),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('Receiver (Admin Data)',
+                                      Text('Receiver Name',
                                           style: AppTypography.labelMd()),
                                       const SizedBox(height: 6),
-                                      DropdownButtonFormField<String>(
-                                        value: _receiverId,
-                                        isExpanded: true,
-                                        items: state.receivers
-                                            .map((r) => DropdownMenuItem(
-                                                  value: r.id,
-                                                  child: Text(r.name),
-                                                ))
-                                            .toList(),
-                                        onChanged: (v) => setState(
-                                            () => _receiverId = v ?? _receiverId),
+                                      TextFormField(
+                                        controller: _receiverNameCtrl,
+                                        onChanged: (_) => setState(() {}),
+                                        decoration: const InputDecoration(
+                                          hintText: 'Enter receiver name',
+                                        ),
+                                        validator: (v) =>
+                                            (v == null || v.trim().isEmpty)
+                                                ? 'Required'
+                                                : null,
                                       ),
                                     ],
                                   ),
@@ -531,12 +482,16 @@ class _ManagerRegisterParcelScreenState
                                           style: AppTypography.labelMd()),
                                       const SizedBox(height: 6),
                                       TextFormField(
-                                        key: ValueKey('rm_${receiver.id}'),
-                                        initialValue: receiver.phone,
-                                        readOnly: true,
+                                        controller: _receiverMobileCtrl,
+                                        keyboardType: TextInputType.phone,
+                                        onChanged: (_) => setState(() {}),
                                         decoration: const InputDecoration(
-                                            fillColor:
-                                                AppColors.surfaceContainerLow),
+                                          hintText: '+91 98765 43210',
+                                        ),
+                                        validator: (v) =>
+                                            (v == null || v.trim().isEmpty)
+                                                ? 'Required'
+                                                : null,
                                       ),
                                     ],
                                   ),
@@ -544,19 +499,35 @@ class _ManagerRegisterParcelScreenState
                               ],
                             ),
                             const SizedBox(height: 10),
+                            Text('Receiver Address',
+                                style: AppTypography.labelMd()),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _receiverAddrCtrl,
+                              maxLines: 2,
+                              onChanged: (_) => setState(() {}),
+                              decoration: const InputDecoration(
+                                hintText: 'Enter receiver complete address',
+                              ),
+                              validator: (v) => (v == null || v.trim().isEmpty)
+                                  ? 'Enter receiver address'
+                                  : null,
+                            ),
+                            const SizedBox(height: 10),
                             Text('Destination Selection',
                                 style: AppTypography.labelMd()),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _destType,
+                              initialValue: _destType,
                               items: const [
                                 DropdownMenuItem(
                                     value: 'chennai',
                                     child: Text('Chennai (Direct Address)')),
                                 DropdownMenuItem(
                                     value: 'outside',
-                                    child: Text('Outside Chennai (Select Hub)')),
+                                    child:
+                                        Text('Outside Chennai (Select Hub)')),
                               ],
                               onChanged: (v) =>
                                   setState(() => _destType = v ?? 'outside'),
@@ -568,6 +539,12 @@ class _ManagerRegisterParcelScreenState
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: _chennaiAddrCtrl,
+                                maxLines: 2,
+                                onChanged: (_) => setState(() {}),
+                                validator: (v) => (_destType == 'chennai' &&
+                                        (v == null || v.trim().isEmpty))
+                                    ? 'Enter complete Chennai delivery address'
+                                    : null,
                                 decoration: const InputDecoration(
                                   hintText:
                                       'Enter complete Chennai delivery address',
@@ -579,11 +556,14 @@ class _ManagerRegisterParcelScreenState
                               const SizedBox(height: 6),
                               DropdownButtonFormField<String>(
                                 isExpanded: true,
-                                value: _hubId,
+                                initialValue: _hubId,
                                 items: hubs
                                     .map((h) => DropdownMenuItem(
                                           value: h.id,
-                                          child: Text(h.name),
+                                          child: Text(
+                                            h.name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ))
                                     .toList(),
                                 onChanged: (v) =>
@@ -610,12 +590,12 @@ class _ManagerRegisterParcelScreenState
                       ),
                       const SizedBox(height: 14),
 
-                      // Parcel Information
+                      // Section C: Parcel Details
                       StitchCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Parcel Information',
+                            Text('Parcel Details',
                                 style: AppTypography.titleMd(
                                     color: AppColors.brandNavy)),
                             const SizedBox(height: 10),
@@ -624,7 +604,7 @@ class _ManagerRegisterParcelScreenState
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: state.pricing.productTypeList
+                              initialValue: state.pricing.productTypeList
                                       .contains(_productType)
                                   ? _productType
                                   : state.pricing.productTypeList.first,
@@ -637,6 +617,7 @@ class _ManagerRegisterParcelScreenState
                             ),
                             const SizedBox(height: 10),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   flex: 2,
@@ -644,10 +625,17 @@ class _ManagerRegisterParcelScreenState
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('Product Description',
+                                      Text('Product / Parcel Description',
                                           style: AppTypography.labelMd()),
                                       const SizedBox(height: 6),
-                                      TextFormField(controller: _descCtrl),
+                                      TextFormField(
+                                        controller: _descCtrl,
+                                        onChanged: (_) => setState(() {}),
+                                        validator: (v) =>
+                                            (v == null || v.trim().isEmpty)
+                                                ? 'Required'
+                                                : null,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -663,6 +651,14 @@ class _ManagerRegisterParcelScreenState
                                       TextFormField(
                                         controller: _qtyCtrl,
                                         keyboardType: TextInputType.number,
+                                        onChanged: (_) => setState(() {}),
+                                        validator: (v) {
+                                          final q = int.tryParse(v ?? '');
+                                          if (q == null || q <= 0) {
+                                            return 'Invalid';
+                                          }
+                                          return null;
+                                        },
                                       ),
                                     ],
                                   ),
@@ -671,6 +667,7 @@ class _ManagerRegisterParcelScreenState
                             ),
                             const SizedBox(height: 10),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   child: Column(
@@ -682,21 +679,31 @@ class _ManagerRegisterParcelScreenState
                                       const SizedBox(height: 6),
                                       TextFormField(
                                         controller: _weightCtrl,
-                                        keyboardType:
-                                            const TextInputType.numberWithOptions(
-                                                decimal: true),
+                                        keyboardType: const TextInputType
+                                            .numberWithOptions(decimal: true),
                                         onChanged: (_) => setState(() {}),
+                                        validator: (v) {
+                                          final w = double.tryParse(v ?? '');
+                                          if (w == null || w <= 0) {
+                                            return 'Invalid';
+                                          }
+                                          if (w > state.pricing.maxWeightKg) {
+                                            return 'Max ${state.pricing.maxWeightKg.toInt()}kg';
+                                          }
+                                          return null;
+                                        },
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
+                                  flex: 2,
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('Dimensions (cm)',
+                                      Text('Dimensions (L × W × H cm)',
                                           style: AppTypography.labelMd()),
                                       const SizedBox(height: 6),
                                       Row(
@@ -707,24 +714,51 @@ class _ManagerRegisterParcelScreenState
                                               textAlign: TextAlign.center,
                                               keyboardType:
                                                   TextInputType.number,
+                                              decoration: const InputDecoration(
+                                                  hintText: 'L'),
+                                              onChanged: (_) => setState(() {}),
+                                              validator: (v) =>
+                                                  (double.tryParse(v ?? '') ??
+                                                              0) <=
+                                                          0
+                                                      ? 'Req'
+                                                      : null,
                                             ),
                                           ),
-                                          const SizedBox(width: 4),
+                                          const SizedBox(width: 6),
                                           Expanded(
                                             child: TextFormField(
                                               controller: _widCtrl,
                                               textAlign: TextAlign.center,
                                               keyboardType:
                                                   TextInputType.number,
+                                              decoration: const InputDecoration(
+                                                  hintText: 'W'),
+                                              onChanged: (_) => setState(() {}),
+                                              validator: (v) =>
+                                                  (double.tryParse(v ?? '') ??
+                                                              0) <=
+                                                          0
+                                                      ? 'Req'
+                                                      : null,
                                             ),
                                           ),
-                                          const SizedBox(width: 4),
+                                          const SizedBox(width: 6),
                                           Expanded(
                                             child: TextFormField(
                                               controller: _heiCtrl,
                                               textAlign: TextAlign.center,
                                               keyboardType:
                                                   TextInputType.number,
+                                              decoration: const InputDecoration(
+                                                  hintText: 'H'),
+                                              onChanged: (_) => setState(() {}),
+                                              validator: (v) =>
+                                                  (double.tryParse(v ?? '') ??
+                                                              0) <=
+                                                          0
+                                                      ? 'Req'
+                                                      : null,
                                             ),
                                           ),
                                         ],
@@ -746,7 +780,7 @@ class _ManagerRegisterParcelScreenState
                                           style: AppTypography.labelMd()),
                                       const SizedBox(height: 6),
                                       DropdownButtonFormField<String>(
-                                        value: _category,
+                                        initialValue: _category,
                                         isExpanded: true,
                                         items: [
                                           DropdownMenuItem(
@@ -803,11 +837,76 @@ class _ManagerRegisterParcelScreenState
                           ],
                         ),
                       ),
+                      const SizedBox(height: 14),
+
+                      // Section D: Parcel Summary
+                      StitchCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Parcel Summary',
+                                style: AppTypography.titleMd(
+                                    color: AppColors.brandNavy)),
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                children: [
+                                  SummaryPair('Selected Office',
+                                      '${branch.name} (${branch.code})'),
+                                  SummaryPair(
+                                    'Sender Shop',
+                                    selectedShop != null
+                                        ? '${selectedShop.name} (${selectedShop.shopCode})'
+                                        : 'Not Assigned',
+                                  ),
+                                  SummaryPair(
+                                    'Sender Details',
+                                    selectedShop != null
+                                        ? '${_formatSenderName(selectedShop)} • ${selectedShop.phone}\n${selectedShop.address}'
+                                        : 'No assigned shop',
+                                  ),
+                                  SummaryPair(
+                                    'Receiver Details',
+                                    _receiverNameCtrl.text.trim().isEmpty &&
+                                            _receiverMobileCtrl.text
+                                                .trim()
+                                                .isEmpty
+                                        ? 'Enter receiver details'
+                                        : '${_receiverNameCtrl.text.trim()} • ${_receiverMobileCtrl.text.trim()}\n${_receiverAddrCtrl.text.trim()}',
+                                  ),
+                                  SummaryPair('Destination / Hub', destSummary),
+                                  SummaryPair(
+                                    'Description',
+                                    '$_productType • ${_descCtrl.text.trim().isEmpty ? '-' : _descCtrl.text.trim()}',
+                                  ),
+                                  SummaryPair('Quantity',
+                                      '${_qtyCtrl.text.trim()} pcs'),
+                                  SummaryPair('Weight',
+                                      '${_weightCtrl.text.trim()} kg'),
+                                  SummaryPair(
+                                    'Dimensions',
+                                    '${_lenCtrl.text.trim()} × ${_widCtrl.text.trim()} × ${_heiCtrl.text.trim()} cm',
+                                  ),
+                                  SummaryPair(
+                                    'Selected Category',
+                                    '$_category (₹${state.pricing.rateForCategory(_category).toInt()}/kg)',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       const SizedBox(height: 16),
                       PrimaryButton(
                         label: 'Next: Review Bill',
                         icon: Icons.arrow_forward,
-                        onPressed: _proceed,
+                        onPressed: assignedShops.isEmpty ? null : _proceed,
                       ),
                     ],
                   ),
@@ -847,9 +946,15 @@ class ManagerRegisterChargesScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Parcel Summary',
+                            Expanded(
+                              child: Text(
+                                'Parcel Summary',
+                                overflow: TextOverflow.ellipsis,
                                 style: AppTypography.titleMd(
-                                    color: AppColors.brandNavy)),
+                                    color: AppColors.brandNavy),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             StatusBadge(label: d.entryType),
                           ],
                         ),
@@ -862,9 +967,19 @@ class ManagerRegisterChargesScreen extends StatelessWidget {
                           ),
                           child: Column(
                             children: [
+                              SummaryPair('Selected Office', d.sourceName),
                               SummaryPair(
-                                  'Shop / Parcel Office', d.sourceName),
-                              SummaryPair('Receiver Name', d.receiverName),
+                                'Sender Shop',
+                                d.shopCode != null
+                                    ? '${d.shopName} (${d.shopCode})'
+                                    : d.shopName,
+                              ),
+                              SummaryPair('Sender Details',
+                                  '${d.senderName} • ${d.senderMobile}'),
+                              SummaryPair('Receiver Details',
+                                  '${d.receiverName} • ${d.receiverMobile}'),
+                              SummaryPair(
+                                  'Destination / Hub', d.destinationName),
                               SummaryPair('Product',
                                   '${d.productType} • ${d.description}'),
                               SummaryPair('Quantity & Weight',
@@ -885,15 +1000,20 @@ class ManagerRegisterChargesScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Admin-Approved Bill',
+                            Expanded(
+                              child: Text(
+                                'Admin-Approved Bill',
+                                overflow: TextOverflow.ellipsis,
                                 style: AppTypography.titleMd(
-                                    color: AppColors.brandNavy)),
+                                    color: AppColors.brandNavy),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             Text('Rate Locked', style: AppTypography.labelSm()),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        SummaryPair(
-                            'Base Charge', '₹${d.baseCharge.toInt()}'),
+                        SummaryPair('Base Charge', '₹${d.baseCharge.toInt()}'),
                         SummaryPair('Additional Charge',
                             '₹${d.additionalCharge.toInt()}'),
                         const SizedBox(height: 8),
@@ -906,17 +1026,22 @@ class ManagerRegisterChargesScreen extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('Total Calculated Charge',
-                                      style: AppTypography.labelMd(
-                                          color: AppColors.onPrimaryContainer)),
-                                  Text('Admin-configured pricing',
-                                      style: AppTypography.bodySm(
-                                          color: AppColors.onPrimaryContainer)),
-                                ],
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Total Calculated Charge',
+                                        style: AppTypography.labelMd(
+                                            color:
+                                                AppColors.onPrimaryContainer)),
+                                    Text('Admin-configured pricing',
+                                        style: AppTypography.bodySm(
+                                            color:
+                                                AppColors.onPrimaryContainer)),
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Text('₹${d.totalCharge.toInt()}',
                                   style: AppTypography.headlineMd(
                                       color: AppColors.onPrimaryContainer)),
@@ -1037,58 +1162,64 @@ class _ManagerAssignCollectorScreenState
                   Text('Select Branch Collector',
                       style: AppTypography.titleMd(color: AppColors.brandNavy)),
                   const SizedBox(height: 10),
-                  ...cols.map((c) {
-                    final assigned = state.parcelsForCollector(c.id).length;
-                    final pending = state
-                        .parcelsForCollector(c.id)
-                        .where((p) => !p.status.toLowerCase().contains('deliver'))
-                        .length;
-                    final selected = c.id == _selectedColId;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: StitchCard(
-                        color: selected
-                            ? AppColors.surfaceContainerLow
-                            : AppColors.surfaceContainerLowest,
-                        borderColor: selected
-                            ? AppColors.primary
-                            : AppColors.outlineVariant,
-                        onTap: () => setState(() => _selectedColId = c.id),
-                        child: Row(
-                          children: [
-                            Radio<String>(
-                              value: c.id,
-                              groupValue: _selectedColId,
-                              activeColor: AppColors.primary,
-                              onChanged: (v) =>
-                                  setState(() => _selectedColId = v),
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(c.name,
-                                      style: AppTypography.titleMd(
-                                          color: AppColors.brandNavy)),
-                                  Text(c.phone,
-                                      style: AppTypography.monoSm(
-                                          color: AppColors.onSurfaceVariant)),
-                                  Text(
-                                    'Workload: $pending Pending • $assigned Assigned',
-                                    style: AppTypography.labelSm(
-                                        color: selected
-                                            ? AppColors.primary
-                                            : AppColors.onSurfaceVariant),
+                  RadioGroup<String>(
+                    groupValue: _selectedColId,
+                    onChanged: (v) => setState(() => _selectedColId = v),
+                    child: Column(
+                      children: cols.map((c) {
+                        final assigned = state.parcelsForCollector(c.id).length;
+                        final pending = state
+                            .parcelsForCollector(c.id)
+                            .where((p) =>
+                                !p.status.toLowerCase().contains('deliver'))
+                            .length;
+                        final selected = c.id == _selectedColId;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: StitchCard(
+                            color: selected
+                                ? AppColors.surfaceContainerLow
+                                : AppColors.surfaceContainerLowest,
+                            borderColor: selected
+                                ? AppColors.primary
+                                : AppColors.outlineVariant,
+                            onTap: () => setState(() => _selectedColId = c.id),
+                            child: Row(
+                              children: [
+                                Radio<String>(
+                                  value: c.id,
+                                  activeColor: AppColors.primary,
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(c.name,
+                                          style: AppTypography.titleMd(
+                                              color: AppColors.brandNavy)),
+                                      Text(c.phone,
+                                          style: AppTypography.monoSm(
+                                              color:
+                                                  AppColors.onSurfaceVariant)),
+                                      Text(
+                                        'Workload: $pending Pending • $assigned Assigned',
+                                        style: AppTypography.labelSm(
+                                            color: selected
+                                                ? AppColors.primary
+                                                : AppColors.onSurfaceVariant),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                const StatusBadge(label: 'Available'),
+                              ],
                             ),
-                            const StatusBadge(label: 'Available'),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
                   const SizedBox(height: 18),
                   PrimaryButton(
                     label: 'Continue to Place Order',
@@ -1169,14 +1300,21 @@ class _ManagerConfirmParcelScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Sender Details',
+                          Text('Office & Sender Details',
                               style: AppTypography.labelMd(
                                   color: AppColors.primary)),
                           const SizedBox(height: 6),
                           SummaryPair('Entry Type', d.entryType),
-                          SummaryPair('Office / Shop', d.sourceName),
+                          SummaryPair('Selected Office', d.sourceName),
+                          SummaryPair(
+                            'Sender Shop',
+                            d.shopCode != null
+                                ? '${d.shopName} (${d.shopCode})'
+                                : d.shopName,
+                          ),
                           SummaryPair(
                               'Sender', '${d.senderName} • ${d.senderMobile}'),
+                          SummaryPair('Sender Address', d.senderAddress),
                           const Divider(height: 22),
                           Text('Receiver & Destination / Hub',
                               style: AppTypography.labelMd(
@@ -1184,8 +1322,9 @@ class _ManagerConfirmParcelScreenState
                           const SizedBox(height: 6),
                           SummaryPair('Receiver',
                               '${d.receiverName} • ${d.receiverMobile}'),
+                          SummaryPair('Receiver Address', d.receiverAddress),
                           SummaryPair('Destination / Hub', d.destinationName),
-                          SummaryPair('Address', d.destinationAddress),
+                          SummaryPair('Delivery Address', d.destinationAddress),
                           const Divider(height: 22),
                           Text('Product, Parcel & Collector',
                               style: AppTypography.labelMd(
@@ -1208,9 +1347,12 @@ class _ManagerConfirmParcelScreenState
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Final Amount',
-                                    style: AppTypography.labelLg(
-                                        color: AppColors.onPrimaryContainer)),
+                                Expanded(
+                                  child: Text('Final Amount',
+                                      style: AppTypography.labelLg(
+                                          color: AppColors.onPrimaryContainer)),
+                                ),
+                                const SizedBox(width: 8),
                                 Text('₹${d.totalCharge.toInt()}',
                                     style: AppTypography.headlineMd(
                                         color: AppColors.onPrimaryContainer)),
@@ -1230,7 +1372,8 @@ class _ManagerConfirmParcelScreenState
                     OutlinedButton(
                       onPressed: () => Navigator.of(context).popUntil(
                         (r) =>
-                            r.settings.name == AppRoutes.managerRegisterParcel ||
+                            r.settings.name ==
+                                AppRoutes.managerRegisterParcel ||
                             r.isFirst,
                       ),
                       style: OutlinedButton.styleFrom(
@@ -1307,8 +1450,8 @@ class _ManagerConfirmParcelScreenState
                               final target = state.currentRole == UserRole.admin
                                   ? AppRoutes.adminDashboard
                                   : AppRoutes.managerDashboard;
-                              Navigator.of(context)
-                                  .pushNamedAndRemoveUntil(target, (_) => false);
+                              Navigator.of(context).pushNamedAndRemoveUntil(
+                                  target, (_) => false);
                             },
                           ),
                         ],

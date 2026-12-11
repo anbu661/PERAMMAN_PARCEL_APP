@@ -60,7 +60,8 @@ class _AdminShopManagementScreenState extends State<AdminShopManagementScreen> {
                                           width: 40,
                                           height: 40,
                                           decoration: BoxDecoration(
-                                            color: AppColors.surfaceContainerLow,
+                                            color:
+                                                AppColors.surfaceContainerLow,
                                             borderRadius:
                                                 BorderRadius.circular(10),
                                           ),
@@ -178,8 +179,7 @@ class _AdminAddEditShopScreenState extends State<AdminAddEditShopScreen> {
     _editingId = shop?.id;
     _nameCtrl =
         TextEditingController(text: shop?.name ?? 'Sri Murugan Crackers');
-    _phoneCtrl =
-        TextEditingController(text: shop?.phone ?? '+91 98421 44510');
+    _phoneCtrl = TextEditingController(text: shop?.phone ?? '+91 98421 44510');
     _addrCtrl = TextEditingController(
         text: shop?.address ?? '14 Bypass Road, Sivakasi, TN 626123');
     _branchId = shop?.branchId ?? state.branches.first.id;
@@ -285,7 +285,7 @@ class _AdminAddEditShopScreenState extends State<AdminAddEditShopScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: _branchId,
+                              initialValue: _branchId,
                               items: state.branches
                                   .map((b) => DropdownMenuItem(
                                         value: b.id,
@@ -302,9 +302,10 @@ class _AdminAddEditShopScreenState extends State<AdminAddEditShopScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              value: state.managers.any((m) => m.id == _managerId)
-                                  ? _managerId
-                                  : state.managers.first.id,
+                              initialValue:
+                                  state.managers.any((m) => m.id == _managerId)
+                                      ? _managerId
+                                      : state.managers.first.id,
                               items: state.managers
                                   .map((m) => DropdownMenuItem(
                                         value: m.id,

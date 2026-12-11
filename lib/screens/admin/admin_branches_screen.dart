@@ -89,7 +89,8 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.route, color: Colors.white, size: 20),
+                          child: const Icon(Icons.route,
+                              color: Colors.white, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -145,7 +146,7 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                               Expanded(
                                 child: DropdownButtonFormField<String>(
                                   isExpanded: true,
-                                  value: _selectedMgr,
+                                  initialValue: _selectedMgr,
                                   items: state.managers
                                       .map((m) => DropdownMenuItem(
                                             value: m.name,
@@ -153,8 +154,8 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                                                 style: AppTypography.bodyMd()),
                                           ))
                                       .toList(),
-                                  onChanged: (v) =>
-                                      setState(() => _selectedMgr = v ?? 'Karthik R.'),
+                                  onChanged: (v) => setState(
+                                      () => _selectedMgr = v ?? 'Karthik R.'),
                                 ),
                               ),
                             ],
@@ -316,16 +317,16 @@ class AdminBranchDetailsScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Managers Under This Branch',
-                          style:
-                              AppTypography.titleMd(color: AppColors.brandNavy)),
+                          style: AppTypography.titleMd(
+                              color: AppColors.brandNavy)),
                       TextButton(
                         onPressed: () => Navigator.of(context).pushNamed(
                           AppRoutes.adminAddEditManager,
                           arguments: {'branchId': branch.id},
                         ),
                         child: Text('+ Add Manager',
-                            style:
-                                AppTypography.labelMd(color: AppColors.primary)),
+                            style: AppTypography.labelMd(
+                                color: AppColors.primary)),
                       ),
                     ],
                   ),

@@ -24,7 +24,8 @@ class AdminNotificationsScreen extends StatelessWidget {
               title: 'Notifications',
               trailing: IconButton(
                 onPressed: () => state.clearNotifications(UserRole.admin),
-                icon: const Icon(Icons.delete_outline, color: AppColors.brandNavy),
+                icon: const Icon(Icons.delete_outline,
+                    color: AppColors.brandNavy),
                 tooltip: 'Clear all notifications',
               ),
             ),
@@ -98,7 +99,8 @@ class AdminNotificationsScreen extends StatelessWidget {
                                           ? AppTypography.monoSm(
                                               color: AppColors.onSurfaceVariant)
                                           : AppTypography.bodySm(
-                                              color: AppColors.onSurfaceVariant),
+                                              color:
+                                                  AppColors.onSurfaceVariant),
                                     ),
                                   ],
                                 ),
