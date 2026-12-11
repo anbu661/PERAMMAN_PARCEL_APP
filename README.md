@@ -1,34 +1,44 @@
-# Peramman Parcel Service — Flutter Mobile Application
+# Peramman Parcel Service — FastAPI + PostgreSQL Backend (QR Tracking)
 
-Native Flutter conversion of the complete 61-screen Google Stitch UI design for **Peramman Parcel Service** (*Track • Manage • Deliver*).
+Standalone Python **FastAPI + PostgreSQL** backend built specifically for the Flutter frontend in `https://github.com/anbu661/PERAMMAN_PARCEL_APP` with **zero changes required in the Flutter frontend**.
 
-## Architecture
-- `lib/core/theme/` — Exact Stitch color palette (`#0043AA`, `#00194F`, `#F9FBFF`, `#F0F6FF`), typography (`Red Hat Text`, `Instrument Sans`, `Spline Sans Mono`), and Material 3 theme tokens.
-- `lib/core/constants/app_routes.dart` — All named routes across Shared/Auth, Admin, Manager, and Collector roles.
-- `lib/data/models/models.dart` — Domain models for Users, Branches, Shops, Hubs, Receivers, Pricing, Message Templates, Parcels, Status History, and Notifications.
-- `lib/data/services/api_client.dart` — Optional HTTP REST client configurable at build time via `--dart-define=API_BASE_URL=...`.
-- `lib/state/app_state.dart` — `ChangeNotifier` state management with session persistence (`shared_preferences`), role-based access enforcement, and synchronized offline fallback.
-- `lib/widgets/common_widgets.dart` — Reusable Stitch UI components (headers, cards, status pills, KPI tiles, segmented switches, 5-tab role bottom nav, branch donut chart, QR camera viewfinder).
-- `lib/screens/shared/`, `admin/`, `manager/`, `collector/` — Native Flutter implementations of all 61 Stitch screens for Android and iOS.
+## What Is Included
+- **Unique Tracking URL QR Generation (`POST /api/v1/parcels`)**: Generates a unique cryptographic `qr_token` and tracking URL (`<APP_BASE_URL>/track/<qr_token>`), persists both in PostgreSQL (`parcels.qr_token`, `parcels.tracking_url`), and returns it in `qr_payload` so Flutter's `QrImageView` automatically encodes the scannable tracking URL.
+- **QR Verification (`POST /api/v1/parcels/verify-qr`)**: Detects scanned tracking URLs (`/track/<token>`), legacy `PPS|...` codes, Tracking IDs (`#SVK_SPT_...`), and Parcel Codes (`PRC-...`); verifies collector/manager ownership; and blocks duplicate scans on already-delivered parcels.
+- **QR Scan Status Update (`POST /api/v1/parcels/{id}/scan`)**: Updates `parcels.status`, writes an audit row into `parcel_events` with `scanned_url` and `scan_method`, creates Admin & Manager notifications, and broadcasts real-time updates over WebSocket (`/ws/tracking`).
+- **Live Public Tracking**: `GET /track/{token}` (HTML tracking page) and `GET /api/v1/public/track/{token}` (JSON).
+- **Full Flutter REST Contract**: Auth, Profile, Branches, Users, Shops, Hubs, Receivers, Pricing, Message Templates, Parcels, and Notifications on `/api/v1/*`.
 
-## Running on Android & iOS
-1. Install Flutter SDK (3.22+ / Dart 3.4+) and add `flutter` to `PATH`.
-2. Fetch packages:
-   ```bash
-   cd peramman_parcel_app
-   flutter pub get
-   ```
-3. Run on Android Emulator / Device (or build APK):
-   ```bash
-   flutter run
-   flutter build apk --release
-   ```
-4. Run on iOS Simulator / Device (requires macOS + Xcode + CocoaPods):
-   ```bash
-   flutter run
-   ```
+## Commit ONLY `backend/` to `anbu661/PERAMMAN_PARCEL_APP`
+Copy this `backend/` folder into the root of your local clone of `PERAMMAN_PARCEL_APP` without touching any Flutter files:
 
-## Demo Login Credentials
-- **Admin:** `admin@peramman.com` / `Peramman@123`
-- **Manager:** `M01_karthik` / `Peramman@123`
-- **Collector:** `COL-M01-04` / `Peramman@123`
+```bash
+git clone https://github.com/anbu661/PERAMMAN_PARCEL_APP.git
+cd PERAMMAN_PARCEL_APP
+# Copy the backend/ folder into this repo root
+git add backend/
+git status   # Confirm ONLY backend/ files are staged (zero lib/ or Flutter files modified)
+git commit -m "Add FastAPI + PostgreSQL backend with QR scanning and tracking URLs"
+git push origin main
+```
+
+## Run the Backend Locally (Port 8080 — matches Flutter's default `ApiClient`)
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Edit .env and set DATABASE_URL, SESSION_SECRET, and optional SEED_INITIAL_PASSWORD
+uvicorn main:app --host 0.0.0.0 --port 8080 --reload
+```
+
+Then run your Flutter app with no code edits:
+- **Android Emulator** (uses default `http://10.0.2.2:8080` automatically):
+  ```bash
+  flutter run
+  ```
+- **Physical Device / Flutter Web / Hosted URL**:
+  ```bash
+  flutter run --dart-define=API_BASE_URL=http://<YOUR_SERVER_IP>:8080
+  ```
