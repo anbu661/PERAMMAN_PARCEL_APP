@@ -120,7 +120,7 @@ def normalize_scan_stage(raw_status: str) -> tuple[str, str]:
     if "out for delivery" in lower:
         return ("In Transit", "Out for Delivery")
     if "reached" in lower or "hub" in lower:
-        return ("In Transit", "Reached Destination Hub")
+        return ("Reached Destination", "Reached Destination Hub")
     if "transit" in lower:
         return ("In Transit", "In Transit")
     if "assign" in lower:

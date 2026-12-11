@@ -14,10 +14,9 @@ load_dotenv()
 
 raw_url = os.getenv("DATABASE_URL", "").strip()
 if not raw_url:
-    raise RuntimeError(
-        "DATABASE_URL is not configured. Copy backend/.env.example to backend/.env "
-        "and set your PostgreSQL connection string."
-    )
+    # Default to local SQLite database when no PostgreSQL URL is configured
+    sqlite_path = os.path.join(_BACKEND_DIR, "peramman.db").replace("\\", "/")
+    raw_url = f"sqlite:///{sqlite_path}"
 
 # Normalize legacy postgres:// URLs (Render, Railway, Heroku, Supabase) for SQLAlchemy 2.0
 DATABASE_URL = (
@@ -26,7 +25,11 @@ DATABASE_URL = (
     else raw_url
 )
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, future=True)
+_engine_kwargs: dict = {"pool_pre_ping": True, "future": True}
+if DATABASE_URL.startswith("sqlite"):
+    _engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
 
 

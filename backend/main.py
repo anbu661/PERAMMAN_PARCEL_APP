@@ -17,12 +17,13 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import desc, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from database import Base, SessionLocal, engine, get_db
+from database import Base, DATABASE_URL, SessionLocal, engine, get_db
 from models import (
     Branch,
     Hub,
@@ -151,7 +152,7 @@ def seed_initial_data(db: Session) -> None:
     )
     b2 = Branch(
         name="MPT OFFICE",
-        code="SVK_SPT",
+        code="SVK_MPT",
         status="Active",
         mobile="+91 98421 10002",
         email="mpt@peramman.com",
@@ -159,7 +160,17 @@ def seed_initial_data(db: Session) -> None:
         city="Sivakasi",
         pincode="626123",
     )
-    db.add_all([b1, b2])
+    b3 = Branch(
+        name="SPT OFFICE",
+        code="SVK_SPT",
+        status="Active",
+        mobile="+91 98421 10003",
+        email="spt@peramman.com",
+        address="88 Sattur Rd, Sivakasi",
+        city="Sivakasi",
+        pincode="626123",
+    )
+    db.add_all([b1, b2, b3])
     db.flush()
 
     admin = User(
@@ -499,7 +510,7 @@ def serialize_parcel(
     col = user_map.get(p.collector_id) if p.collector_id else None
     dest_lower = (p.destination_type or "").lower()
     dest_type = "chennai" if dest_lower == "chennai" or "within chennai" in dest_lower else "outside"
-    ordered = sorted(events, key=lambda e: e.created_at)
+    ordered = sorted(events, key=lambda e: e.created_at, reverse=True)
     return {
         "id": p.id,
         "parcel_code": p.parcel_code,
@@ -623,7 +634,7 @@ def health():
     return {
         "status": "ok",
         "api": "v1",
-        "database": "postgresql",
+        "database": "sqlite" if DATABASE_URL.startswith("sqlite") else "postgresql",
         "qrTracking": "enabled",
     }
 
@@ -1299,10 +1310,12 @@ async def create_parcel(
             detail=f"Parcel weight exceeds Admin limit of {pricing.max_weight_kg} kg.",
         )
 
-    cat = payload.get("category") if payload.get("category") in ("Small", "Large") else "Medium"
+    cat_raw = str(payload.get("category") or "").lower()
+    cat = "Small" if "small" in cat_raw else ("Large" if "large" in cat_raw else "Medium")
     rate = pricing.small_rate if cat == "Small" else (pricing.large_rate if cat == "Large" else pricing.medium_rate)
     base_charge = max(pricing.min_charge, int(round(wt * rate)))
-    entry_type = "Shop Collection" if "shop" in str(payload.get("entryType") or "").lower() else "Office Entry"
+    entry_raw = str(payload.get("entryType") or "").lower()
+    entry_type = "Shop Collection" if ("shop" in entry_raw or "collection" in entry_raw) else "Office Entry"
     add_charge = pricing.handling_charge if entry_type == "Shop Collection" else 0
     total_charge = base_charge + add_charge
 
@@ -1699,6 +1712,11 @@ async def tracking_websocket(websocket: WebSocket):
         if meta:
             ws_hub.disconnect(meta)
         db.close()
+
+
+_WEB_BUILD_DIR = os.path.abspath(os.path.join(_BACKEND_DIR, "..", "build", "web"))
+if os.path.isdir(_WEB_BUILD_DIR):
+    app.mount("/", StaticFiles(directory=_WEB_BUILD_DIR, html=True), name="frontend")
 
 
 if __name__ == "__main__":

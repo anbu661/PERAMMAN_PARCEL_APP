@@ -27,17 +27,6 @@ def _get_session_secret() -> bytes:
 
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
-    if hasattr(hashlib, "scrypt"):
-        derived = hashlib.scrypt(
-            password.encode("utf-8"),
-            salt=salt.encode("utf-8"),
-            n=16384,
-            r=8,
-            p=1,
-            dklen=64,
-        )
-        return f"scrypt:{salt}:{derived.hex()}"
-    # Portable fallback for macOS LibreSSL / minimal OpenSSL builds without hashlib.scrypt
     derived = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt.encode("utf-8"), PBKDF2_ITERATIONS, dklen=64
     )
@@ -55,6 +44,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
                 n=16384,
                 r=8,
                 p=1,
+                maxmem=64 * 1024 * 1024,
                 dklen=64,
             )
             return hmac.compare_digest(derived.hex(), expected_hex)
@@ -76,6 +66,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
             n=16384,
             r=8,
             p=1,
+            maxmem=64 * 1024 * 1024,
             dklen=64,
         )
         return hmac.compare_digest(derived.hex(), expected_hex)

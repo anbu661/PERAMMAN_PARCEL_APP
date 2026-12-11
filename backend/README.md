@@ -9,6 +9,18 @@ Standalone Python **FastAPI + PostgreSQL** backend built specifically for the Fl
 - **Live Public Tracking**: `GET /track/{token}` (HTML tracking page) and `GET /api/v1/public/track/{token}` (JSON).
 - **Full Flutter REST Contract**: Auth, Profile, Branches, Users, Shops, Hubs, Receivers, Pricing, Message Templates, Parcels, and Notifications on `/api/v1/*`.
 
+## Commit ONLY `backend/` to `anbu661/PERAMMAN_PARCEL_APP`
+Copy this `backend/` folder into the root of your local clone of `PERAMMAN_PARCEL_APP` without touching any Flutter files:
+
+```bash
+git clone https://github.com/anbu661/PERAMMAN_PARCEL_APP.git
+cd PERAMMAN_PARCEL_APP
+# Copy the backend/ folder into this repo root
+git add backend/
+git status   # Confirm ONLY backend/ files are staged (zero lib/ or Flutter files modified)
+git commit -m "Add FastAPI + PostgreSQL backend with QR scanning and tracking URLs"
+git push origin main
+```
 
 ## Run the Backend Locally (Port 8080 — matches Flutter's default `ApiClient`)
 ```bash
