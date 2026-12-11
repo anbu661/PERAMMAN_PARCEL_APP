@@ -183,6 +183,23 @@ class ParcelRepository {
     });
   }
 
+  Future<void> updateBranch(int branchId, BranchModel branch) async {
+    await apiClient.put('${ApiEndpoints.branches}/$branchId', {
+      'name': branch.name,
+      'code': branch.code,
+      'status': branch.status,
+      'phone': branch.phone,
+      'email': branch.email,
+      'address': branch.address,
+      'city': branch.city,
+      'pincode': branch.pincode,
+    });
+  }
+
+  Future<void> deleteBranch(int branchId) async {
+    await apiClient.delete('${ApiEndpoints.branches}/$branchId');
+  }
+
   Future<void> assignShopsToBranch(int branchId, List<int> shopIds) async {
     await apiClient.post('${ApiEndpoints.branches}/$branchId/assign-shops', {
       'shopIds': shopIds,

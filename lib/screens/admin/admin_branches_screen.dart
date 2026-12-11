@@ -15,30 +15,64 @@ class AdminBranchesScreen extends StatefulWidget {
 }
 
 class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
-  bool _showQuickForm = false;
-  bool _savedToast = false;
-  final _nameCtrl = TextEditingController();
-  final _codeCtrl = TextEditingController();
-  String _selectedMgr = 'Karthik R.';
+  String? _bannerMessage;
+  bool _bannerIsError = false;
 
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _codeCtrl.dispose();
-    super.dispose();
+  Future<void> _editBranch(BranchModel branch) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final state = context.read<AppState>();
+    state.selectBranch(branch.id);
+    final updatedName = await Navigator.of(context).pushNamed(
+      AppRoutes.adminEditBranch,
+      arguments: branch.id,
+    );
+    if (!mounted) return;
+    if (updatedName is String && updatedName.isNotEmpty) {
+      setState(() {
+        _bannerMessage = 'Branch "$updatedName" updated.';
+        _bannerIsError = false;
+      });
+    }
   }
 
-  void _saveQuickBranch() {
-    if (_nameCtrl.text.trim().isEmpty || _codeCtrl.text.trim().isEmpty) return;
-    context.read<AppState>().addBranch(
-          name: _nameCtrl.text.trim(),
-          code: _codeCtrl.text.trim(),
-        );
-    _nameCtrl.clear();
-    _codeCtrl.clear();
+  Future<void> _confirmAndDeleteBranch(BranchModel branch) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Delete Branch'),
+        content: const Text('Are you sure you want to delete this branch?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.danger,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final err = context.read<AppState>().deleteBranch(branch.id);
+    if (err != null) {
+      setState(() {
+        _bannerMessage = err;
+        _bannerIsError = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err)),
+      );
+      return;
+    }
+
     setState(() {
-      _showQuickForm = false;
-      _savedToast = true;
+      _bannerMessage = 'Branch "${branch.name}" deleted.';
+      _bannerIsError = false;
     });
   }
 
@@ -57,15 +91,6 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
               title: 'Branches',
               onBack: () => Navigator.of(context)
                   .pushReplacementNamed(AppRoutes.adminDashboard),
-              trailing: IconButton(
-                onPressed: () =>
-                    setState(() => _showQuickForm = !_showQuickForm),
-                icon: const Icon(Icons.add, color: AppColors.primary),
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primaryContainer,
-                  minimumSize: const Size(36, 36),
-                ),
-              ),
             ),
             Expanded(
               child: ListView(
@@ -76,6 +101,7 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                     color: AppColors.surfaceContainerLow,
                     padding: const EdgeInsets.all(14),
                     onTap: () {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
                       state.branchWizard = BranchSetupWizardDraft();
                       Navigator.of(context)
                           .pushNamed(AppRoutes.adminCreateBranchStep1);
@@ -115,64 +141,11 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  if (_showQuickForm) ...[
-                    StitchCard(
-                      borderColor: AppColors.primary,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Add New Branch / Office',
-                              style: AppTypography.titleMd(
-                                  color: AppColors.brandNavy)),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _nameCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Branch Name (e.g. Coimbatore Point)',
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _codeCtrl,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Code (e.g. CBE)',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: _selectedMgr,
-                                  items: state.managers
-                                      .map((m) => DropdownMenuItem(
-                                            value: m.name,
-                                            child: Text(m.name,
-                                                style: AppTypography.bodyMd()),
-                                          ))
-                                      .toList(),
-                                  onChanged: (v) => setState(
-                                      () => _selectedMgr = v ?? 'Karthik R.'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          PrimaryButton(
-                            label: 'Save Branch',
-                            onPressed: _saveQuickBranch,
-                          ),
-                        ],
-                      ),
+                  if (_bannerMessage != null) ...[
+                    InlineBanner(
+                      message: _bannerMessage!,
+                      isError: _bannerIsError,
                     ),
-                    const SizedBox(height: 12),
-                  ],
-
-                  if (_savedToast) ...[
-                    const InlineBanner(message: 'Branch saved to database.'),
                     const SizedBox(height: 12),
                   ],
 
@@ -194,34 +167,46 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryContainer,
-                                        borderRadius: BorderRadius.circular(10),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Icon(Icons.apartment,
+                                            size: 20, color: AppColors.primary),
                                       ),
-                                      child: const Icon(Icons.apartment,
-                                          size: 20, color: AppColors.primary),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(b.name,
-                                            style: AppTypography.titleMd(
-                                                color: AppColors.brandNavy)),
-                                        Text('CODE: ${b.code}',
-                                            style: AppTypography.monoSm(
-                                                color: AppColors
-                                                    .onSurfaceVariant)),
-                                      ],
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              b.name,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.titleMd(
+                                                  color: AppColors.brandNavy),
+                                            ),
+                                            Text(
+                                              'CODE: ${b.code}',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.monoSm(
+                                                  color: AppColors
+                                                      .onSurfaceVariant),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
+                                const SizedBox(width: 8),
                                 StatusBadge(label: b.status),
                               ],
                             ),
@@ -230,6 +215,38 @@ class _AdminBranchesScreenState extends State<AdminBranchesScreen> {
                               '$mgrCount Managers • $colCount Collectors • $shopCount Shops • Tap for details',
                               style: AppTypography.bodySm(
                                   color: AppColors.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 12),
+                            const Divider(),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _editBranch(b),
+                                  icon: const Icon(Icons.edit, size: 16),
+                                  label: const Text('Edit'),
+                                  style: TextButton.styleFrom(
+                                    backgroundColor:
+                                        AppColors.surfaceContainerLow,
+                                    foregroundColor: AppColors.primary,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton.icon(
+                                  onPressed: () => _confirmAndDeleteBranch(b),
+                                  icon: const Icon(Icons.delete, size: 16),
+                                  label: const Text('Delete'),
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: AppColors.errorContainer,
+                                    foregroundColor: AppColors.onErrorContainer,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 6),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

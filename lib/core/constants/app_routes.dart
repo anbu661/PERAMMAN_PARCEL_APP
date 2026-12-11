@@ -14,6 +14,7 @@ class AppRoutes {
   static const String adminNotifications = '/admin/notifications';
   static const String adminBranches = '/admin/branches';
   static const String adminBranchDetails = '/admin/branch-details';
+  static const String adminEditBranch = '/admin/edit-branch';
   static const String adminCreateBranchStep1 = '/admin/create-branch/step-1';
   static const String adminCreateBranchManagerStep2 =
       '/admin/create-branch/step-2';

@@ -5,9 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:peramman_parcel_app/app.dart';
 import 'package:peramman_parcel_app/core/constants/app_routes.dart';
 import 'package:peramman_parcel_app/data/models/models.dart';
+import 'package:peramman_parcel_app/screens/admin/admin_branch_wizard_screens.dart';
+import 'package:peramman_parcel_app/screens/admin/admin_branches_screen.dart';
 import 'package:peramman_parcel_app/screens/manager/manager_dashboard_screen.dart';
 import 'package:peramman_parcel_app/screens/manager/manager_registration_screens.dart';
 import 'package:peramman_parcel_app/state/app_state.dart';
+import 'package:peramman_parcel_app/widgets/common_widgets.dart';
 
 void main() {
   setUp(() {
@@ -355,5 +358,125 @@ void main() {
     expect(state.allParcels.first.receiverMobile, '+91 90031 88776');
     expect(state.allParcels.first.destinationAddress,
         '25 Mount Road, Guindy, Chennai 600032');
+  });
+
+  testWidgets(
+      'Admin Branches hides (+), allows Edit & dependency-safe Delete, and launches Guided 4-Step Setup',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await state.login(
+      role: UserRole.admin,
+      loginId: 'admin@peramman.com',
+      password: 'Peramman@123',
+    );
+    // Add an empty standalone branch that can be safely deleted after Edit.
+    final emptyBranch = state.addBranch(
+      name: 'Trichy Temporary Hub',
+      code: 'SVK_TRY',
+      phone: '+91 98421 11111',
+      address: '10 Main Road, Trichy',
+      city: 'Trichy',
+      pincode: '620001',
+    );
+    final initialCount = state.branches.length;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          routes: {
+            '/': (_) => const AdminBranchesScreen(),
+            AppRoutes.adminDashboard: (_) => const SizedBox.shrink(),
+            AppRoutes.adminBranchDetails: (_) =>
+                const AdminBranchDetailsScreen(),
+            AppRoutes.adminEditBranch: (ctx) {
+              final args = ModalRoute.of(ctx)?.settings.arguments;
+              return AdminEditBranchScreen(
+                branchId: args is String ? args : null,
+              );
+            },
+            AppRoutes.adminCreateBranchStep1: (_) =>
+                const AdminCreateBranchStep1Screen(),
+            AppRoutes.adminCreateBranchManagerStep2: (_) =>
+                const Scaffold(body: Center(child: Text('Step 2 Manager'))),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Plus (+) button removed cleanly, Guided 4-Step card preserved
+    expect(find.byIcon(Icons.add), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(WhiteAppHeader),
+        matching: find.text('Branches'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Guided 4-Step Branch Setup'), findsOneWidget);
+
+    // 2. Edit the standalone branch and verify updated list & state
+    await tester.tap(find.text('Edit').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Branch'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, emptyBranch.name),
+      'Trichy East Hub',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save Branch Changes'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Save Branch Changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trichy East Hub'), findsOneWidget);
+    expect(find.text('Branch "Trichy East Hub" updated.'), findsOneWidget);
+
+    // 3. Delete confirmation + safe deletion on standalone branch (no dependencies)
+    await tester.tap(find.text('Delete').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure you want to delete this branch?'),
+        findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(state.branches.length, initialCount);
+
+    await tester.tap(find.text('Delete').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+    expect(state.branches.length, initialCount - 1);
+    expect(find.text('Branch "Trichy East Hub" deleted.'), findsOneWidget);
+
+    // 4. Attempting to delete a branch with dependent records is blocked safely
+    await tester.tap(find.text('Delete').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+    expect(state.branches.length, initialCount - 1);
+    expect(find.textContaining('Cannot delete'), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+
+    // 5. Guided 4-Step Branch Setup launches Step 1 and creates a new branch
+    await tester.tap(find.text('Guided 4-Step Branch Setup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create Branch'), findsOneWidget);
+    await tester.drag(
+        find.byType(SingleChildScrollView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save Branch & Create Manager'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Branch & Create Manager'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 Manager'), findsOneWidget);
+    expect(state.branches.length, initialCount);
   });
 }

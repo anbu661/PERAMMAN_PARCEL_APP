@@ -575,6 +575,108 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  BranchModel? updateBranch({
+    required String id,
+    required String name,
+    required String code,
+    required String status,
+    required String phone,
+    required String email,
+    required String address,
+    required String city,
+    required String pincode,
+  }) {
+    final idx = _branches.indexWhere((b) => b.id == id);
+    if (idx == -1) return null;
+    final cleanName = name.trim();
+    final cleanCode = code.trim().toUpperCase();
+    final updated = _branches[idx].copyWith(
+      name: cleanName,
+      code: cleanCode,
+      status: status,
+      phone: phone.trim(),
+      email: email.trim(),
+      address: address.trim(),
+      city: city.trim(),
+      pincode: pincode.trim(),
+    );
+    _branches[idx] = updated;
+
+    // Keep cached branch names aligned on related users and shops.
+    for (int i = 0; i < _users.length; i++) {
+      if (_users[i].branchId == id) {
+        _users[i] = _users[i].copyWith(
+          branchName: cleanName,
+          branchCode: cleanCode,
+        );
+      }
+    }
+    for (int i = 0; i < _shops.length; i++) {
+      if (_shops[i].branchId == id) {
+        _shops[i] = _shops[i].copyWith(branchName: cleanName);
+      }
+    }
+    notifyListeners();
+
+    _enqueueSync(() async {
+      final idNum = _resolveIntId(id);
+      if (idNum != null) {
+        await repository.updateBranch(idNum, updated);
+      }
+    });
+    return updated;
+  }
+
+  /// Checks whether [branchId] has Managers, Collectors, Shops, or active Parcels.
+  /// Returns null when safe to delete, or a human-readable reason when blocked.
+  String? checkBranchDeleteDependencies(String branchId) {
+    final mgrCount = managersForBranch(branchId).length;
+    final colCount = countCollectorsForBranch(branchId);
+    final shopCount = countShopsForBranch(branchId);
+    final activeParcelCount = _parcels
+        .where((p) =>
+            p.branchId == branchId &&
+            !p.status.toLowerCase().contains('deliver'))
+        .length;
+
+    final reasons = <String>[
+      if (mgrCount > 0) '$mgrCount Manager${mgrCount == 1 ? '' : 's'}',
+      if (colCount > 0) '$colCount Collector${colCount == 1 ? '' : 's'}',
+      if (shopCount > 0) '$shopCount Shop${shopCount == 1 ? '' : 's'}',
+      if (activeParcelCount > 0)
+        '$activeParcelCount active Parcel${activeParcelCount == 1 ? '' : 's'}',
+    ];
+    if (reasons.isEmpty) return null;
+    final branchName = _branches
+        .firstWhere(
+          (b) => b.id == branchId,
+          orElse: () => _branches.first,
+        )
+        .name;
+    return 'Cannot delete "$branchName" because it has associated records: ${reasons.join(', ')}.';
+  }
+
+  /// Safely deletes a branch only when no Managers, Collectors, Shops, or active Parcels exist.
+  /// Returns null on success, or an error message if blocked by dependencies.
+  String? deleteBranch(String branchId) {
+    final err = checkBranchDeleteDependencies(branchId);
+    if (err != null) return err;
+
+    _branches.removeWhere((b) => b.id == branchId);
+    if (_selectedBranchId == branchId) {
+      _selectedBranchId = _branches.isNotEmpty ? _branches.first.id : null;
+    }
+    notifyListeners();
+
+    _enqueueSync(() async {
+      final idNum = _resolveIntId(branchId);
+      if (idNum != null) {
+        await repository.deleteBranch(idNum);
+      }
+    });
+    return null;
+  }
+
   void assignShopsToBranch(String branchId, List<String> shopIds) {
     final branch = _branches.firstWhere(
       (b) => b.id == _resolveId(branchId) || b.id == branchId,

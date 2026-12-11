@@ -119,6 +119,10 @@ class PerammanParcelApp extends StatelessWidget {
         return const AdminBranchesScreen();
       case AppRoutes.adminBranchDetails:
         return const AdminBranchDetailsScreen();
+      case AppRoutes.adminEditBranch:
+        return AdminEditBranchScreen(
+          branchId: args is String ? args : null,
+        );
       case AppRoutes.adminCreateBranchStep1:
         return const AdminCreateBranchStep1Screen();
       case AppRoutes.adminCreateBranchManagerStep2:

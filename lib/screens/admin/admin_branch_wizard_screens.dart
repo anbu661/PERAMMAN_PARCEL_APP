@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../data/models/models.dart';
 import '../../state/app_state.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -54,6 +55,190 @@ class _WizardProgressBar extends StatelessWidget {
           );
         }),
       ),
+    );
+  }
+}
+
+class _BranchFormSections extends StatelessWidget {
+  const _BranchFormSections({
+    required this.nameCtrl,
+    required this.codeCtrl,
+    required this.phoneCtrl,
+    required this.emailCtrl,
+    required this.addrCtrl,
+    required this.cityCtrl,
+    required this.pinCtrl,
+    required this.status,
+    required this.onStatusChanged,
+  });
+
+  final TextEditingController nameCtrl;
+  final TextEditingController codeCtrl;
+  final TextEditingController phoneCtrl;
+  final TextEditingController emailCtrl;
+  final TextEditingController addrCtrl;
+  final TextEditingController cityCtrl;
+  final TextEditingController pinCtrl;
+  final String status;
+  final ValueChanged<String> onStatusChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        StitchCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.apartment,
+                        size: 18, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Branch Details',
+                        style:
+                            AppTypography.titleMd(color: AppColors.brandNavy)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text('Branch Name',
+                  style: AppTypography.labelMd(color: AppColors.brandNavy)),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: nameCtrl,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Branch Code',
+                            style: AppTypography.labelMd(
+                                color: AppColors.brandNavy)),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: codeCtrl,
+                          style: AppTypography.monoMd(),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Required'
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Status',
+                            style: AppTypography.labelMd(
+                                color: AppColors.brandNavy)),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          initialValue: status,
+                          items: const ['Active', 'Inactive']
+                              .map((s) =>
+                                  DropdownMenuItem(value: s, child: Text(s)))
+                              .toList(),
+                          onChanged: (v) => onStatusChanged(v ?? 'Active'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Branch Mobile Number',
+                  style: AppTypography.labelMd(color: AppColors.brandNavy)),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              Text('Branch Email',
+                  style: AppTypography.labelMd(color: AppColors.brandNavy)),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        StitchCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Branch Location',
+                  style: AppTypography.titleMd(color: AppColors.brandNavy)),
+              const SizedBox(height: 12),
+              Text('Complete Branch Address',
+                  style: AppTypography.labelMd(color: AppColors.brandNavy)),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: addrCtrl,
+                maxLines: 2,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('City / District',
+                            style: AppTypography.labelMd(
+                                color: AppColors.brandNavy)),
+                        const SizedBox(height: 6),
+                        TextFormField(controller: cityCtrl),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Pincode',
+                            style: AppTypography.labelMd(
+                                color: AppColors.brandNavy)),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: pinCtrl,
+                          keyboardType: TextInputType.number,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -159,156 +344,133 @@ class _AdminCreateBranchStep1ScreenState
                   key: _formKey,
                   child: Column(
                     children: [
-                      StitchCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryContainer,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(Icons.apartment,
-                                      size: 18, color: AppColors.primary),
-                                ),
-                                const SizedBox(width: 8),
-                                Text('Branch Details',
-                                    style: AppTypography.titleMd(
-                                        color: AppColors.brandNavy)),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Text('Branch Name',
-                                style: AppTypography.labelMd(
-                                    color: AppColors.brandNavy)),
-                            const SizedBox(height: 6),
-                            TextFormField(
-                              controller: _nameCtrl,
-                              validator: (v) => (v == null || v.trim().isEmpty)
-                                  ? 'Required'
-                                  : null,
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Branch Code',
-                                          style: AppTypography.labelMd(
-                                              color: AppColors.brandNavy)),
-                                      const SizedBox(height: 6),
-                                      TextFormField(
-                                        controller: _codeCtrl,
-                                        style: AppTypography.monoMd(),
-                                        validator: (v) =>
-                                            (v == null || v.trim().isEmpty)
-                                                ? 'Required'
-                                                : null,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Status',
-                                          style: AppTypography.labelMd(
-                                              color: AppColors.brandNavy)),
-                                      const SizedBox(height: 6),
-                                      DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        initialValue: _status,
-                                        items: const ['Active', 'Inactive']
-                                            .map((s) => DropdownMenuItem(
-                                                value: s, child: Text(s)))
-                                            .toList(),
-                                        onChanged: (v) => setState(
-                                            () => _status = v ?? 'Active'),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text('Branch Mobile Number',
-                                style: AppTypography.labelMd(
-                                    color: AppColors.brandNavy)),
-                            const SizedBox(height: 6),
-                            TextFormField(controller: _phoneCtrl),
-                            const SizedBox(height: 12),
-                            Text('Branch Email',
-                                style: AppTypography.labelMd(
-                                    color: AppColors.brandNavy)),
-                            const SizedBox(height: 6),
-                            TextFormField(controller: _emailCtrl),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      StitchCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Branch Location',
-                                style: AppTypography.titleMd(
-                                    color: AppColors.brandNavy)),
-                            const SizedBox(height: 12),
-                            Text('Complete Branch Address',
-                                style: AppTypography.labelMd(
-                                    color: AppColors.brandNavy)),
-                            const SizedBox(height: 6),
-                            TextFormField(controller: _addrCtrl, maxLines: 2),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('City / District',
-                                          style: AppTypography.labelMd(
-                                              color: AppColors.brandNavy)),
-                                      const SizedBox(height: 6),
-                                      TextFormField(controller: _cityCtrl),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text('Pincode',
-                                          style: AppTypography.labelMd(
-                                              color: AppColors.brandNavy)),
-                                      const SizedBox(height: 6),
-                                      TextFormField(controller: _pinCtrl),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      _BranchFormSections(
+                        nameCtrl: _nameCtrl,
+                        codeCtrl: _codeCtrl,
+                        phoneCtrl: _phoneCtrl,
+                        emailCtrl: _emailCtrl,
+                        addrCtrl: _addrCtrl,
+                        cityCtrl: _cityCtrl,
+                        pinCtrl: _pinCtrl,
+                        status: _status,
+                        onStatusChanged: (v) => setState(() => _status = v),
                       ),
                       const SizedBox(height: 18),
                       PrimaryButton(
                         label: 'Save Branch & Create Manager',
                         icon: Icons.arrow_forward,
                         onPressed: _next,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AdminEditBranchScreen extends StatefulWidget {
+  const AdminEditBranchScreen({super.key, this.branchId});
+
+  final String? branchId;
+
+  @override
+  State<AdminEditBranchScreen> createState() => _AdminEditBranchScreenState();
+}
+
+class _AdminEditBranchScreenState extends State<AdminEditBranchScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late BranchModel _branch;
+  late TextEditingController _nameCtrl;
+  late TextEditingController _codeCtrl;
+  late TextEditingController _phoneCtrl;
+  late TextEditingController _emailCtrl;
+  late TextEditingController _addrCtrl;
+  late TextEditingController _cityCtrl;
+  late TextEditingController _pinCtrl;
+  late String _status;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    _branch = state.branches.firstWhere(
+      (b) => b.id == widget.branchId,
+      orElse: () => state.selectedBranch,
+    );
+    _nameCtrl = TextEditingController(text: _branch.name);
+    _codeCtrl = TextEditingController(text: _branch.code);
+    _phoneCtrl = TextEditingController(text: _branch.phone);
+    _emailCtrl = TextEditingController(text: _branch.email);
+    _addrCtrl = TextEditingController(text: _branch.address);
+    _cityCtrl = TextEditingController(text: _branch.city);
+    _pinCtrl = TextEditingController(text: _branch.pincode);
+    _status = _branch.status;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _codeCtrl.dispose();
+    _phoneCtrl.dispose();
+    _emailCtrl.dispose();
+    _addrCtrl.dispose();
+    _cityCtrl.dispose();
+    _pinCtrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final updated = context.read<AppState>().updateBranch(
+          id: _branch.id,
+          name: _nameCtrl.text,
+          code: _codeCtrl.text,
+          status: _status,
+          phone: _phoneCtrl.text,
+          email: _emailCtrl.text,
+          address: _addrCtrl.text,
+          city: _cityCtrl.text,
+          pincode: _pinCtrl.text,
+        );
+    Navigator.of(context).pop(updated?.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      body: MobileFrame(
+        child: Column(
+          children: [
+            const WhiteAppHeader(title: 'Edit Branch'),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      _BranchFormSections(
+                        nameCtrl: _nameCtrl,
+                        codeCtrl: _codeCtrl,
+                        phoneCtrl: _phoneCtrl,
+                        emailCtrl: _emailCtrl,
+                        addrCtrl: _addrCtrl,
+                        cityCtrl: _cityCtrl,
+                        pinCtrl: _pinCtrl,
+                        status: _status,
+                        onStatusChanged: (v) => setState(() => _status = v),
+                      ),
+                      const SizedBox(height: 18),
+                      PrimaryButton(
+                        label: 'Save Branch Changes',
+                        icon: Icons.save_outlined,
+                        onPressed: _save,
                       ),
                     ],
                   ),
